@@ -2,12 +2,14 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Breath of the Wild-style third-person controller:
-/// WASD move (camera-relative), Shift sprint, Space jump,
-/// hold Space while falling to glide, walk into a wall + W to climb.
-/// Sprinting / climbing / gliding drain stamina.
-/// Attach to Player with a CharacterController. Tag player "Player".
-/// Camera needs ThirdPersonCamera script.
+/// Minecraft-style third-person controller:
+/// MOUSE controls which way you face (cursor locks when you click the game),
+/// W = forward relative to facing, S = back, A/D = strafe left/right.
+/// Shift sprint, Space jump, hold Space falling = glide,
+/// walk into wall + W = climb. Sprint/climb/glide drain stamina.
+/// Cursor unlocks automatically while Stasis is selected so you can draw.
+/// Attach to Player with CharacterController. Tag "Player".
+/// Camera needs ThirdPersonCamera (mouse Y controls camera pitch).
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 public class PlayerController3D : MonoBehaviour
@@ -17,24 +19,24 @@ public class PlayerController3D : MonoBehaviour
     public float sprintSpeed = 8.5f;
     public float jumpHeight = 1.6f;
     public float gravity = -20f;
-    public float turnSpeed = 12f;
+    public float mouseSensitivity = 0.12f;
 
     [Header("Climbing & Gliding")]
     public float climbSpeed = 2.5f;
     public float glideFallSpeed = -2f;
     public float glideForwardSpeed = 8f;
-    public LayerMask climbableMask = ~0;   // everything climbable by default
+    public LayerMask climbableMask = ~0;
 
     [Header("Stamina")]
     public float maxStamina = 100f;
-    public float stamina;                  // read by StaminaWheel UI
+    public float stamina;
     public float sprintDrain = 18f;
     public float climbDrain = 14f;
     public float glideDrain = 10f;
     public float staminaRegen = 25f;
 
     private CharacterController controller;
-    private Transform cam;
+    private AbilityManager abilities;
     private float verticalVelocity;
     private bool isClimbing;
     private bool isGliding;
@@ -47,14 +49,36 @@ public class PlayerController3D : MonoBehaviour
     void Start()
     {
         controller = GetComponent<CharacterController>();
-        cam = Camera.main.transform;
+        abilities = GetComponent<AbilityManager>();
         stamina = maxStamina;
+        LockCursor(true);
+    }
+
+    void LockCursor(bool locked)
+    {
+        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !locked;
     }
 
     void Update()
     {
         var kb = Keyboard.current;
-        if (kb == null) return;
+        var mouse = Mouse.current;
+        if (kb == null || mouse == null) return;
+
+        bool drawingStasis = abilities != null
+            && abilities.current == AbilityManager.Ability.Stasis;
+        // Free cursor for drawing Stasis; locked mouse-look otherwise.
+        if (drawingStasis) LockCursor(false);
+        else if (mouse.leftButton.wasPressedThisFrame
+                 && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
+
+        // --- Mouse look: mouse X turns the hero ---
+        if (!drawingStasis && Cursor.lockState == CursorLockMode.Locked)
+        {
+            float mouseX = mouse.delta.ReadValue().x * mouseSensitivity;
+            transform.Rotate(Vector3.up * mouseX);
+        }
 
         Vector2 input = Vector2.zero;
         if (kb.wKey.isPressed) input.y += 1;
@@ -63,20 +87,15 @@ public class PlayerController3D : MonoBehaviour
         if (kb.aKey.isPressed) input.x -= 1;
         input = Vector2.ClampMagnitude(input, 1f);
 
-        Vector3 camForward = cam.forward; camForward.y = 0; camForward.Normalize();
-        Vector3 camRight = cam.right; camRight.y = 0; camRight.Normalize();
-        Vector3 moveDir = camForward * input.y + camRight * input.x;
+        // Minecraft movement: W is where YOU face, A/D strafe sideways
+        Vector3 moveDir = transform.forward * input.y + transform.right * input.x;
 
         bool grounded = controller.isGrounded;
         bool usingStamina = false;
 
-        // --- Climbing: facing a wall and pressing forward ---
         bool wallAhead = Physics.Raycast(transform.position + Vector3.up,
             transform.forward, 0.9f, climbableMask);
-        if (!grounded || (wallAhead && input.y > 0.1f))
-        {
-            if (wallAhead && input.y > 0.1f && stamina > 0f) isClimbing = true;
-        }
+        if (wallAhead && input.y > 0.1f && stamina > 0f) isClimbing = true;
         if (grounded && input.y <= 0.1f) isClimbing = false;
         if (stamina <= 0f) isClimbing = false;
 
@@ -88,8 +107,7 @@ public class PlayerController3D : MonoBehaviour
             Vector3 climbMove = Vector3.up * (input.y * climbSpeed)
                               + transform.right * (input.x * climbSpeed * 0.7f);
             controller.Move(climbMove * Time.deltaTime);
-
-            if (kb.spaceKey.wasPressedThisFrame)   // jump off the wall
+            if (kb.spaceKey.wasPressedThisFrame)
             {
                 isClimbing = false;
                 verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
@@ -99,17 +117,10 @@ public class PlayerController3D : MonoBehaviour
             return;
         }
 
-        // --- Gliding: airborne, falling, holding Space ---
         isGliding = !grounded && verticalVelocity < 0f
                     && kb.spaceKey.isPressed && stamina > 0f;
 
-        if (moveDir.sqrMagnitude > 0.01f && !isGliding)
-        {
-            Quaternion targetRot = Quaternion.LookRotation(moveDir);
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
-        }
-
-        bool sprinting = kb.leftShiftKey.isPressed && input.sqrMagnitude > 0.01f && stamina > 0f;
+        bool sprinting = kb.leftShiftKey.isPressed && input.y > 0.1f && stamina > 0f;
         if (sprinting) { usingStamina = true; stamina -= sprintDrain * Time.deltaTime; }
         float speed = sprinting ? sprintSpeed : walkSpeed;
 
@@ -125,8 +136,6 @@ public class PlayerController3D : MonoBehaviour
         {
             usingStamina = true;
             stamina -= glideDrain * Time.deltaTime;
-            // Steer the glide with A/D, drift forward
-            if (input.x != 0f) transform.Rotate(Vector3.up * input.x * 60f * Time.deltaTime);
             velocity = transform.forward * glideForwardSpeed + Vector3.up * glideFallSpeed;
         }
         else
