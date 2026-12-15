@@ -77,7 +77,9 @@ public class ThirdPersonCamera : MonoBehaviour
             currentDistance = allowed;
 
         transform.position = focus + desiredDir * currentDistance;
-        transform.LookAt(focus);
+        // Look slightly above the hero so he sits low in frame and the
+        // crosshair appears in front of him, not on his back.
+        transform.LookAt(focus + Vector3.up * 0.85f);
     }
 
     float FindClearDistance(Vector3 focus, Vector3 dir, float maxDist)
