@@ -75,6 +75,7 @@ public class PlayerController3D : MonoBehaviour
         if (GetComponent<GameHUD>() == null) gameObject.AddComponent<GameHUD>();
         if (GetComponent<Inventory>() == null) gameObject.AddComponent<Inventory>();
         if (GetComponent<PickupInteractor>() == null) gameObject.AddComponent<PickupInteractor>();
+        if (GetComponent<HeroAnimator>() == null) gameObject.AddComponent<HeroAnimator>();
         LockCursor(true);
     }
 
