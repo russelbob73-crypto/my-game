@@ -60,10 +60,12 @@ public class MagnetAbility : MonoBehaviour
     void FixedUpdate()
     {
         if (held == null) return;
-        // Measured from the PLAYER along where the camera looks, so the
-        // object always stays in front of you and can reach far ahead.
-        Vector3 target = transform.position + Vector3.up
-                       + Camera.main.transform.forward * holdDistance;
+        // On the crosshair ray itself (so the box sits centred in the
+        // crosshair), holdDistance metres beyond the player: scrolling
+        // back stops in front of you, scrolling forward reaches far.
+        float camToPlayer = Vector3.Distance(Camera.main.transform.position, transform.position);
+        Vector3 target = Camera.main.transform.position
+                       + Camera.main.transform.forward * (camToPlayer + holdDistance);
         held.MovePosition(Vector3.Lerp(held.position, target, moveSpeed * Time.fixedDeltaTime));
     }
 

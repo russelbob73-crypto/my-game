@@ -16,6 +16,7 @@ public class GameHUD : MonoBehaviour
     private AbilityManager abilities;
     private MagnetAbility magnet;
     private BombAbility bombs;
+    private StasisDrawAbility stasis;
 
     private Image healthFill;
     private Text heartsText;
@@ -34,6 +35,7 @@ public class GameHUD : MonoBehaviour
         abilities = GetComponent<AbilityManager>();
         magnet = GetComponent<MagnetAbility>();
         bombs = GetComponent<BombAbility>();
+        stasis = GetComponent<StasisDrawAbility>();
         BuildUI();
     }
 
@@ -80,7 +82,15 @@ public class GameHUD : MonoBehaviour
                     return $"Magnet: {magnet.TargetInRange.name} in range — click to grab";
                 return "Magnet: aim at a metal object";
             case AbilityManager.Ability.Stasis:
-                return "Stasis: hold Left Mouse to draw, release to freeze";
+                if (stasis != null && stasis.IsDrawing)
+                    return "Stasis: drawing… release to freeze everything inside";
+                if (stasis != null && Time.time - stasis.LastFreezeTime < 2.5f)
+                    return stasis.LastFreezeCount > 0
+                        ? $"Stasis froze {stasis.LastFreezeCount} object(s)!"
+                        : "Stasis: nothing in the drawing — circle an object";
+                if (stasis != null && stasis.CooldownRemaining > 0f)
+                    return $"Stasis recharging… {stasis.CooldownRemaining:0.0}s";
+                return "Stasis: hold Left Mouse to draw around objects, release to freeze";
             default:
                 if (bombs != null && bombs.HasActiveBomb)
                     return "Bomb out — B to detonate!";

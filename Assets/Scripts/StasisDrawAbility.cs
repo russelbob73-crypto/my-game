@@ -19,6 +19,11 @@ public class StasisDrawAbility : MonoBehaviour
     public float drawRadiusPixels = 90f;   // how close to your line counts as "inside"
     public LineRenderer drawLine;          // optional visual
 
+    public bool IsDrawing => drawing;
+    public float CooldownRemaining => Mathf.Max(0f, nextUseTime - Time.time);
+    public int LastFreezeCount { get; private set; } = -1;
+    public float LastFreezeTime { get; private set; } = -99f;
+
     private AbilityManager abilities;
     private readonly List<Vector2> screenPoints = new List<Vector2>();
     private bool drawing;
@@ -30,9 +35,26 @@ public class StasisDrawAbility : MonoBehaviour
         public Vector3 velocity;
         public Vector3 angularVelocity;
         public bool wasKinematic;
+        public Color originalColor;
+        public bool hadRenderer;
     }
 
-    void Start() => abilities = GetComponent<AbilityManager>();
+    void Start()
+    {
+        abilities = GetComponent<AbilityManager>();
+        if (drawLine == null)
+        {
+            // Build the drawing line ourselves so you can SEE your shape.
+            GameObject lineObj = new GameObject("Stasis Draw Line");
+            drawLine = lineObj.AddComponent<LineRenderer>();
+            drawLine.startWidth = 0.09f;
+            drawLine.endWidth = 0.09f;
+            drawLine.material = new Material(Shader.Find("Sprites/Default"));
+            drawLine.startColor = new Color(1f, 0.85f, 0.2f);
+            drawLine.endColor = new Color(1f, 0.85f, 0.2f);
+            drawLine.positionCount = 0;
+        }
+    }
 
     void Update()
     {
@@ -95,18 +117,24 @@ public class StasisDrawAbility : MonoBehaviour
             }
             if (!inside) continue;
 
+            Renderer rend = rb.GetComponent<Renderer>();
             frozen.Add(new FrozenState
             {
                 rb = rb,
                 velocity = rb.linearVelocity,
                 angularVelocity = rb.angularVelocity,
                 wasKinematic = rb.isKinematic,
+                originalColor = rend != null ? rend.material.color : Color.white,
+                hadRenderer = rend != null,
             });
+            if (rend != null) rend.material.color = new Color(1f, 0.85f, 0.2f); // frozen gold
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
             rb.isKinematic = true;
         }
 
+        LastFreezeCount = frozen.Count;
+        LastFreezeTime = Time.time;
         Debug.Log($"Stasis froze {frozen.Count} object(s)");
         if (frozen.Count > 0)
         {
@@ -121,6 +149,11 @@ public class StasisDrawAbility : MonoBehaviour
         foreach (FrozenState state in frozen)
         {
             if (state.rb == null) continue;
+            if (state.hadRenderer)
+            {
+                Renderer rend = state.rb.GetComponent<Renderer>();
+                if (rend != null) rend.material.color = state.originalColor;
+            }
             state.rb.isKinematic = state.wasKinematic;
             state.rb.linearVelocity = state.velocity;
             state.rb.angularVelocity = state.angularVelocity;
