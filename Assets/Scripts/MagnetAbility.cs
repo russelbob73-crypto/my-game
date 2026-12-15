@@ -72,7 +72,8 @@ public class MagnetAbility : MonoBehaviour
         float halfHeight = heldCol != null ? heldCol.bounds.extents.y : 0.5f;
         float floorY = float.NegativeInfinity;   // highest surface at/below target
         float nearestAbove = float.PositiveInfinity; // if target ended up under a floor
-        foreach (RaycastHit hit in Physics.RaycastAll(target + Vector3.up * 10f, Vector3.down, 40f))
+        Vector3 rayStart = new Vector3(target.x, Mathf.Max(target.y, held.position.y) + 30f, target.z);
+        foreach (RaycastHit hit in Physics.RaycastAll(rayStart, Vector3.down, 90f))
         {
             if (hit.collider == heldCol) continue;
             if (hit.point.y <= target.y + 0.01f)
@@ -82,9 +83,11 @@ public class MagnetAbility : MonoBehaviour
         }
         if (floorY > float.NegativeInfinity)
             target.y = Mathf.Max(target.y, floorY + halfHeight + 0.02f);
-        else if (nearestAbove < float.PositiveInfinity && nearestAbove - target.y < 3f)
+        else if (nearestAbove < float.PositiveInfinity)
             target.y = nearestAbove + halfHeight + 0.02f; // pop back on top of the floor
-        held.MovePosition(Vector3.Lerp(held.position, target, moveSpeed * Time.fixedDeltaTime));
+        Vector3 next = Vector3.Lerp(held.position, target, moveSpeed * Time.fixedDeltaTime);
+        next.y = Mathf.Max(next.y, target.y); // never dip below the clamped height
+        held.MovePosition(next);
     }
 
     GameObject FindTarget()
