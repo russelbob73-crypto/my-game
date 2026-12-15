@@ -52,7 +52,7 @@ public class ThirdPersonCamera : MonoBehaviour
         smoothedPitch = Mathf.Lerp(smoothedPitch, pitch, yawK);
 
         // Focus at head height, low enough to fit under low ceilings.
-        Vector3 focus = target.position + Vector3.up * Mathf.Min(height, 1.5f);
+        Vector3 focus = target.position + Vector3.up * 0.45f; // chest/head height, fits under ceilings
 
         // Don't go through walls/ceilings. Try the full distance; if the
         // camera would be inside geometry, step closer, and flatten the
@@ -65,8 +65,8 @@ public class ThirdPersonCamera : MonoBehaviour
             Quaternion rot = Quaternion.Euler(usePitch, smoothedYaw, 0f);
             desiredDir = -(rot * Vector3.forward);
             allowed = FindClearDistance(focus, desiredDir, distance);
-            if (allowed >= 3f || usePitch <= -5f) break;
-            usePitch = Mathf.Max(-5f, usePitch - 12f);
+            if (allowed >= 3f || usePitch <= -12f) break;
+            usePitch = Mathf.Max(-12f, usePitch - 12f);
         }
 
         // Zoom in fast when a wall is close, ease back out slowly.
