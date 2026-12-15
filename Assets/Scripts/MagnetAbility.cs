@@ -23,6 +23,7 @@ public class MagnetAbility : MonoBehaviour
 
     /// Metal object currently aimed at within range (null if none).
     public GameObject TargetInRange { get; private set; }
+    public bool AimingAtFrozen { get; private set; }
     public bool IsHolding => held != null;
 
     void Start() => abilities = GetComponent<AbilityManager>();
@@ -80,10 +81,21 @@ public class MagnetAbility : MonoBehaviour
 
     GameObject FindTarget()
     {
+        AimingAtFrozen = false;
         if (Camera.main == null) return null;
         Ray ray = new Ray(Camera.main.transform.position, Camera.main.transform.forward);
         if (!Physics.Raycast(ray, out RaycastHit hit, range)) return null;
-        return hit.collider.CompareTag("Metal") ? hit.collider.gameObject : null;
+        if (!hit.collider.CompareTag("Metal")) return null;
+        // Only things IN FRONT of the player, never behind.
+        Vector3 toTarget = hit.collider.transform.position - transform.position;
+        if (Vector3.Dot(transform.forward, toTarget.normalized) < 0.2f) return null;
+        // Can't magnet something that's frozen in Stasis.
+        if (hit.collider.GetComponent<StasisFrozen>() != null)
+        {
+            AimingAtFrozen = true;
+            return null;
+        }
+        return hit.collider.gameObject;
     }
 
     void SetTarget(GameObject target)

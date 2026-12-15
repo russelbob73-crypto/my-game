@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 /// W = forward relative to facing, S = back, A/D = strafe left/right.
 /// Shift sprint, Space jump, hold Space falling = glide,
 /// walk into wall + W = climb. Sprint/climb/glide drain stamina.
-/// Cursor unlocks automatically while Stasis is selected so you can draw.
+/// Stasis is drawn with the crosshair: hold Left Mouse and sweep your aim.
 /// Attach to Player with CharacterController. Tag "Player".
 /// Camera needs ThirdPersonCamera (mouse Y controls camera pitch).
 /// </summary>
@@ -88,15 +88,12 @@ public class PlayerController3D : MonoBehaviour
         var mouse = Mouse.current;
         if (kb == null || mouse == null) return;
 
-        bool drawingStasis = abilities != null
-            && abilities.current == AbilityManager.Ability.Stasis;
-        // Free cursor for drawing Stasis; locked mouse-look otherwise.
-        if (drawingStasis) LockCursor(false);
-        else if (mouse.leftButton.wasPressedThisFrame
-                 && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
+        // Cursor stays locked always: Stasis is drawn with the crosshair.
+        if (mouse.leftButton.wasPressedThisFrame
+            && Cursor.lockState != CursorLockMode.Locked) LockCursor(true);
 
         // --- Mouse look: mouse X turns the hero ---
-        if (!drawingStasis && Cursor.lockState == CursorLockMode.Locked)
+        if (Cursor.lockState == CursorLockMode.Locked)
         {
             float mouseX = mouse.delta.ReadValue().x * mouseSensitivity;
             transform.Rotate(Vector3.up * mouseX);

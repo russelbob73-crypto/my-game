@@ -4,8 +4,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Ronin's Stasis variant: HOLD Left Mouse and DRAW a shape/path on screen,
-/// release to freeze ALL inanimate objects inside/near your drawing at once
+/// Ronin's Stasis variant: HOLD Left Mouse and DRAW with your CROSSHAIR
+/// (sweep your aim around the objects), release to freeze ALL inanimate
+/// objects your crosshair path passed over, all at once
 /// (not just one). Frozen objects stop in mid-air for a few seconds, then
 /// resume with the velocity they had — freeze a rolling boulder, walk under
 /// it, or freeze several moving platforms to make a bridge.
@@ -18,7 +19,7 @@ public class StasisDrawAbility : MonoBehaviour
     public float bulletTimeScale = 0.15f;   // world slows to 15% while drawing
     public float bulletTimeStaminaDrain = 30f; // per real second
     public float cooldown = 5f;
-    public float drawRadiusPixels = 90f;   // how close to your line counts as "inside"
+    public float drawRadiusMetres = 1.6f;  // how close to your crosshair path counts
     public LineRenderer drawLine;          // optional visual
 
     public bool IsDrawing => drawing;
@@ -28,7 +29,7 @@ public class StasisDrawAbility : MonoBehaviour
 
     private AbilityManager abilities;
     private PlayerController3D player;
-    private readonly List<Vector2> screenPoints = new List<Vector2>();
+    private readonly List<(Vector3 origin, Vector3 dir)> drawRays = new List<(Vector3, Vector3)>();
     private bool drawing;
     private float nextUseTime;
 
@@ -74,7 +75,7 @@ public class StasisDrawAbility : MonoBehaviour
         if (mouse.leftButton.wasPressedThisFrame)
         {
             drawing = true;
-            screenPoints.Clear();
+            drawRays.Clear();
         }
         if (drawing && mouse.leftButton.isPressed)
         {
@@ -85,14 +86,16 @@ public class StasisDrawAbility : MonoBehaviour
             {
                 drawing = false;
                 EndBulletTime();
-                screenPoints.Clear();
+                drawRays.Clear();
                 if (drawLine != null) drawLine.positionCount = 0;
                 return;
             }
-            Vector2 pos = mouse.position.ReadValue();
-            if (screenPoints.Count == 0 || Vector2.Distance(pos, screenPoints[^1]) > 12f)
+            // The crosshair is the pen: record where it's pointing.
+            Vector3 origin = Camera.main.transform.position;
+            Vector3 dir = Camera.main.transform.forward;
+            if (drawRays.Count == 0 || Vector3.Angle(dir, drawRays[^1].dir) > 1.5f)
             {
-                screenPoints.Add(pos);
+                drawRays.Add((origin, dir));
                 UpdateLine();
             }
         }
@@ -101,7 +104,7 @@ public class StasisDrawAbility : MonoBehaviour
             drawing = false;
             EndBulletTime();
             FreezeDrawnObjects();
-            screenPoints.Clear();
+            drawRays.Clear();
             if (drawLine != null) drawLine.positionCount = 0;
         }
     }
@@ -117,31 +120,29 @@ public class StasisDrawAbility : MonoBehaviour
     void UpdateLine()
     {
         if (drawLine == null) return;
-        drawLine.positionCount = screenPoints.Count;
-        for (int i = 0; i < screenPoints.Count; i++)
-        {
-            Vector3 world = Camera.main.ScreenToWorldPoint(
-                new Vector3(screenPoints[i].x, screenPoints[i].y, 6f));
-            drawLine.SetPosition(i, world);
-        }
+        drawLine.positionCount = drawRays.Count;
+        for (int i = 0; i < drawRays.Count; i++)
+            drawLine.SetPosition(i, drawRays[i].origin + drawRays[i].dir * 12f);
     }
 
     void FreezeDrawnObjects()
     {
-        if (screenPoints.Count == 0) return;
+        if (drawRays.Count == 0) return;
         var frozen = new List<FrozenState>();
 
         foreach (Rigidbody rb in FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
         {
             if (rb.CompareTag("Player") || rb.CompareTag("Enemy")) continue;
-            Vector3 screen = Camera.main.WorldToScreenPoint(rb.position);
-            if (screen.z < 0) continue;   // behind camera
-            Vector2 p = new Vector2(screen.x, screen.y);
-
+            // Inside = the crosshair path passed near this object.
             bool inside = false;
-            foreach (Vector2 point in screenPoints)
+            foreach (var ray in drawRays)
             {
-                if (Vector2.Distance(p, point) <= drawRadiusPixels) { inside = true; break; }
+                Vector3 toObj = rb.position - ray.origin;
+                float along = Vector3.Dot(toObj, ray.dir);
+                if (along < 0f || along > 45f) continue;
+                float distToRay = (toObj - ray.dir * along).magnitude;
+                float allowed = Mathf.Max(drawRadiusMetres, along * 0.09f);
+                if (distToRay <= allowed) { inside = true; break; }
             }
             if (!inside) continue;
 
@@ -156,6 +157,7 @@ public class StasisDrawAbility : MonoBehaviour
                 hadRenderer = rend != null,
             });
             if (rend != null) rend.material.color = new Color(1f, 0.85f, 0.2f); // frozen gold
+            if (rb.GetComponent<StasisFrozen>() == null) rb.gameObject.AddComponent<StasisFrozen>();
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
             rb.isKinematic = true;
@@ -182,9 +184,15 @@ public class StasisDrawAbility : MonoBehaviour
                 Renderer rend = state.rb.GetComponent<Renderer>();
                 if (rend != null) rend.material.color = state.originalColor;
             }
+            StasisFrozen marker = state.rb.GetComponent<StasisFrozen>();
+            if (marker != null) Destroy(marker);
             state.rb.isKinematic = state.wasKinematic;
             state.rb.linearVelocity = state.velocity;
             state.rb.angularVelocity = state.angularVelocity;
         }
     }
 }
+
+
+/// Marker added while an object is frozen by Stasis (Magnet checks this).
+public class StasisFrozen : MonoBehaviour { }

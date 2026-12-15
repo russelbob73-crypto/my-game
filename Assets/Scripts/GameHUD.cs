@@ -82,17 +82,19 @@ public class GameHUD : MonoBehaviour
                     return "Magnet: holding — click to release, scroll push/pull";
                 if (magnet != null && magnet.TargetInRange != null)
                     return $"Magnet: {magnet.TargetInRange.name} in range — click to grab";
-                return "Magnet: aim at a metal object";
+                return magnet != null && magnet.AimingAtFrozen
+                    ? "Magnet: that object is frozen in Stasis"
+                    : "Magnet: aim at a metal object in front of you";
             case AbilityManager.Ability.Stasis:
                 if (stasis != null && stasis.IsDrawing)
-                    return "Bullet time! Drawing… release to freeze (stamina draining)";
+                    return "Bullet time! Sweep the crosshair over objects, release to freeze";
                 if (stasis != null && Time.time - stasis.LastFreezeTime < 2.5f)
                     return stasis.LastFreezeCount > 0
                         ? $"Stasis froze {stasis.LastFreezeCount} object(s)!"
                         : "Stasis: nothing in the drawing — circle an object";
                 if (stasis != null && stasis.CooldownRemaining > 0f)
                     return $"Stasis recharging… {stasis.CooldownRemaining:0.0}s";
-                return "Stasis: hold Left Mouse — bullet time while you draw, release to freeze";
+                return "Stasis: hold Left Mouse and draw with the crosshair, release to freeze";
             default:
                 if (bombs != null && bombs.HasActiveBomb)
                     return "Bomb out — B to detonate!";
