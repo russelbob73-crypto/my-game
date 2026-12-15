@@ -13,6 +13,7 @@ public class Health : MonoBehaviour
 
     private Vector3 spawnPosition;
     private bool down; // ragdolled / dead, ignore further hits
+    public bool IsDown => down;
 
     void Start()
     {

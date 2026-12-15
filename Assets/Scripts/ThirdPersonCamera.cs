@@ -26,6 +26,9 @@ public class ThirdPersonCamera : MonoBehaviour
     void LateUpdate()
     {
         if (target == null) return;
+        // Locked in place while the hero ragdolls; resumes when he gets up.
+        Health health = target.GetComponent<Health>();
+        if (health != null && health.IsDown) return;
         var mouse = Mouse.current;
         if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
         {
