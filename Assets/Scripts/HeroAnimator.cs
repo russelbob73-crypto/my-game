@@ -9,6 +9,7 @@ using UnityEngine;
 public class HeroAnimator : MonoBehaviour
 {
     private Transform visual;
+    private HumanoidVisual humanoid;
     private Transform shieldVisual;
     private Vector3 shieldRest;
     private PlayerController3D player;
@@ -25,23 +26,14 @@ public class HeroAnimator : MonoBehaviour
         inventory = GetComponent<Inventory>();
         lastPos = transform.position;
 
-        // Move the capsule mesh onto a child we can animate freely.
-        MeshFilter mf = GetComponent<MeshFilter>();
+        // Hide the capsule, build a humanoid hero instead.
         MeshRenderer mr = GetComponent<MeshRenderer>();
-        GameObject vis = new GameObject("HeroVisual");
-        vis.transform.SetParent(transform, false);
-        if (mf != null)
-        {
-            MeshFilter vmf = vis.AddComponent<MeshFilter>();
-            vmf.sharedMesh = mf.sharedMesh;
-        }
-        if (mr != null)
-        {
-            MeshRenderer vmr = vis.AddComponent<MeshRenderer>();
-            vmr.sharedMaterial = mr.sharedMaterial;
-            mr.enabled = false;
-        }
-        visual = vis.transform;
+        if (mr != null) mr.enabled = false;
+        humanoid = HumanoidVisual.Build(transform,
+            new Color(0.2f, 0.55f, 0.35f),   // green tunic
+            new Color(0.45f, 0.35f, 0.25f),  // brown pants
+            new Color(0.95f, 0.76f, 0.6f));  // skin
+        visual = humanoid.transform;
 
         shieldVisual = transform.Find("ShieldVisual");
         if (shieldVisual != null) shieldRest = shieldVisual.localPosition;
@@ -98,6 +90,8 @@ public class HeroAnimator : MonoBehaviour
             Quaternion.Euler(targetEuler), k);
         visual.localScale = Vector3.Lerp(visual.localScale, targetScale, k);
 
+        PoseLimbs(speed, grounded, dt);
+
         // Shield raises in front when blocking.
         if (shieldVisual != null)
         {
@@ -112,5 +106,59 @@ public class HeroAnimator : MonoBehaviour
             shieldVisual.localRotation = Quaternion.Slerp(
                 shieldVisual.localRotation, shieldRot, k);
         }
+    }
+
+    void PoseLimbs(float speed, bool grounded, float dt)
+    {
+        if (humanoid == null || humanoid.IsRagdoll) return;
+        float swing = 0f;
+        Quaternion armL = Quaternion.identity, armR = Quaternion.identity;
+        Quaternion legL = Quaternion.identity, legR = Quaternion.identity;
+
+        if (player != null && player.IsGliding)
+        {
+            armL = Quaternion.Euler(0f, 0f, 75f);
+            armR = Quaternion.Euler(0f, 0f, -75f);
+            legL = Quaternion.Euler(12f, 0f, 6f);
+            legR = Quaternion.Euler(12f, 0f, -6f);
+        }
+        else if (player != null && player.IsClimbing)
+        {
+            swing = Mathf.Sin(bobPhase) * 55f;
+            armL = Quaternion.Euler(-160f + swing, 0f, 12f);
+            armR = Quaternion.Euler(-160f - swing, 0f, -12f);
+            legL = Quaternion.Euler(-40f - swing * 0.6f, 0f, 0f);
+            legR = Quaternion.Euler(-40f + swing * 0.6f, 0f, 0f);
+        }
+        else if (!grounded)
+        {
+            armL = Quaternion.Euler(-35f, 0f, 35f);
+            armR = Quaternion.Euler(-35f, 0f, -35f);
+            legL = Quaternion.Euler(-25f, 0f, 0f);
+            legR = Quaternion.Euler(18f, 0f, 0f);
+        }
+        else if (speed > 0.4f)
+        {
+            swing = Mathf.Sin(bobPhase) * Mathf.Clamp(speed * 9f, 18f, 55f);
+            armL = Quaternion.Euler(swing, 0f, 6f);
+            armR = Quaternion.Euler(-swing, 0f, -6f);
+            legL = Quaternion.Euler(-swing, 0f, 0f);
+            legR = Quaternion.Euler(swing, 0f, 0f);
+        }
+        else
+        {
+            float sway = Mathf.Sin(Time.time * 2.2f) * 4f;
+            armL = Quaternion.Euler(sway, 0f, 5f);
+            armR = Quaternion.Euler(-sway, 0f, -5f);
+        }
+
+        if (inventory != null && inventory.IsBlocking)
+            armL = Quaternion.Euler(-75f, 0f, 10f); // shield arm up
+
+        float k = 1f - Mathf.Exp(-16f * dt);
+        humanoid.armL.localRotation = Quaternion.Slerp(humanoid.armL.localRotation, armL, k);
+        humanoid.armR.localRotation = Quaternion.Slerp(humanoid.armR.localRotation, armR, k);
+        humanoid.legL.localRotation = Quaternion.Slerp(humanoid.legL.localRotation, legL, k);
+        humanoid.legR.localRotation = Quaternion.Slerp(humanoid.legR.localRotation, legR, k);
     }
 }

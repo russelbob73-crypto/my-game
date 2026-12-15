@@ -8,8 +8,9 @@ using UnityEngine;
 public class EnemyAnimator : MonoBehaviour
 {
     private Transform visual;
-    private MeshRenderer visualRenderer;
-    private Color baseColor;
+    private HumanoidVisual humanoid;
+    private readonly System.Collections.Generic.List<Color> baseColors =
+        new System.Collections.Generic.List<Color>();
     private Health health;
     private int lastHearts;
     private Vector3 lastPos;
@@ -23,19 +24,15 @@ public class EnemyAnimator : MonoBehaviour
         lastHearts = health != null ? health.currentHearts : 0;
         lastPos = transform.position;
 
-        MeshFilter mf = GetComponent<MeshFilter>();
         MeshRenderer mr = GetComponent<MeshRenderer>();
-        GameObject vis = new GameObject("EnemyVisual");
-        vis.transform.SetParent(transform, false);
-        if (mf != null) vis.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
-        if (mr != null)
-        {
-            visualRenderer = vis.AddComponent<MeshRenderer>();
-            visualRenderer.material = new Material(mr.sharedMaterial);
-            baseColor = visualRenderer.material.color;
-            mr.enabled = false;
-        }
-        visual = vis.transform;
+        if (mr != null) mr.enabled = false;
+        humanoid = HumanoidVisual.Build(transform,
+            new Color(0.75f, 0.25f, 0.2f),   // red tunic
+            new Color(0.25f, 0.22f, 0.3f),   // dark pants
+            new Color(0.65f, 0.75f, 0.45f)); // goblin skin
+        visual = humanoid.transform;
+        foreach (Renderer rend in humanoid.Renderers)
+            baseColors.Add(rend.material.color);
     }
 
     void Update()
@@ -78,8 +75,22 @@ public class EnemyAnimator : MonoBehaviour
             Quaternion.Euler(targetEuler), k);
         visual.localScale = Vector3.Lerp(visual.localScale, targetScale, k);
 
-        if (visualRenderer != null)
-            visualRenderer.material.color = Time.time < flashUntil
-                ? Color.white : baseColor;
+        if (humanoid != null && !humanoid.IsRagdoll)
+        {
+            float swing = speed > 0.3f ? Mathf.Sin(hopPhase) * 40f : 0f;
+            float lk = 1f - Mathf.Exp(-16f * dt);
+            humanoid.armL.localRotation = Quaternion.Slerp(humanoid.armL.localRotation,
+                Quaternion.Euler(swing, 0f, 10f), lk);
+            humanoid.armR.localRotation = Quaternion.Slerp(humanoid.armR.localRotation,
+                Quaternion.Euler(-swing, 0f, -10f), lk);
+            humanoid.legL.localRotation = Quaternion.Slerp(humanoid.legL.localRotation,
+                Quaternion.Euler(-swing, 0f, 0f), lk);
+            humanoid.legR.localRotation = Quaternion.Slerp(humanoid.legR.localRotation,
+                Quaternion.Euler(swing, 0f, 0f), lk);
+
+            bool flash = Time.time < flashUntil;
+            for (int i = 0; i < humanoid.Renderers.Count && i < baseColors.Count; i++)
+                humanoid.Renderers[i].material.color = flash ? Color.white : baseColors[i];
+        }
     }
 }
