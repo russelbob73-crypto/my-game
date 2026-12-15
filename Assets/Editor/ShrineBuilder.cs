@@ -32,13 +32,17 @@ public static class ShrineBuilder
     [MenuItem("Tools/Build Shrine")]
     public static void BuildShrine()
     {
-        if (GameObject.Find("Shrine") != null)
+        EnsureTags("Player", "Enemy", "Metal", "Cracked", "Unclimbable", "Climbable");
+        GameObject existing = GameObject.Find("Shrine");
+        if (existing != null)
         {
-            Debug.Log("Shrine already built — delete the Shrine object first if you want to rebuild it.");
+            // Shrine walls are unclimbable (smooth ancient stone).
+            foreach (Transform child in existing.transform)
+                if (child.CompareTag("Untagged")) child.tag = "Unclimbable";
+            Debug.Log("Shrine already built — marked its walls Unclimbable. " +
+                      "Delete the Shrine object first if you want to rebuild it.");
             return;
         }
-
-        EnsureTags("Player", "Enemy", "Metal", "Cracked");
 
         root = new GameObject("Shrine");
         Undo.RegisterCreatedObjectUndo(root, "Build Shrine");
@@ -176,6 +180,7 @@ public static class ShrineBuilder
         box.transform.SetParent(root.transform);
         box.transform.position = position;
         box.transform.localScale = scale;
+        box.tag = "Unclimbable";
         SetColor(box, color);
         return box;
     }

@@ -106,6 +106,11 @@ public class HeroAnimator : MonoBehaviour
                 ? new Vector3(-0.25f, 0.15f, 0.75f) : shieldRest;
             shieldVisual.localPosition = Vector3.Lerp(
                 shieldVisual.localPosition, shieldTarget, k);
+            // Turn the shield to face forward when raised (it rests sideways).
+            Quaternion shieldRot = blocking
+                ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
+            shieldVisual.localRotation = Quaternion.Slerp(
+                shieldVisual.localRotation, shieldRot, k);
         }
     }
 }

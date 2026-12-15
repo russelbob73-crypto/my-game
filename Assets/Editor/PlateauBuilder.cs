@@ -20,7 +20,7 @@ public static class PlateauBuilder
     [MenuItem("Tools/Build Plateau")]
     public static void BuildPlateau()
     {
-        EnsureTags("Player", "Enemy", "Metal", "Cracked");
+        EnsureTags("Player", "Enemy", "Metal", "Cracked", "Unclimbable", "Climbable");
 
         // --- Ground ---
         GameObject ground = GameObject.Find("Ground");
@@ -38,11 +38,15 @@ public static class PlateauBuilder
         {
             GameObject cliff = GameObject.CreatePrimitive(PrimitiveType.Cube);
             cliff.name = "Cliff";
+            cliff.tag = "Climbable";
             cliff.transform.position = new Vector3(0f, 3f, 16f);
             cliff.transform.localScale = new Vector3(10f, 6f, 5f);
             SetColor(cliff, new Color(0.55f, 0.5f, 0.45f));
             Undo.RegisterCreatedObjectUndo(cliff, "Build Plateau");
         }
+
+        GameObject existingCliff = GameObject.Find("Cliff");
+        if (existingCliff != null) existingCliff.tag = "Climbable";
 
         // --- Player ---
         GameObject player = GameObject.Find("Player");

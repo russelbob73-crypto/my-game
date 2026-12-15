@@ -123,6 +123,7 @@ public class PlayerController3D : MonoBehaviour
         {
             if (hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
             if (hit.collider.isTrigger) continue;
+            if (hit.collider.CompareTag("Unclimbable")) continue; // shrine walls etc.
             wallAhead = true;
             break;
         }
