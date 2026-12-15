@@ -70,6 +70,7 @@ public static class PlateauBuilder
         EnsureComponent<MagnetAbility>(player);
         EnsureComponent<StasisDrawAbility>(player);
         BombAbility bombs = EnsureComponent<BombAbility>(player);
+        EnsureComponent<GameHUD>(player);
         bombs.roundBombPrefab = EnsureBombPrefab("RoundBomb", PrimitiveType.Sphere,
             new Color(0.25f, 0.45f, 0.95f));
         bombs.squareBombPrefab = EnsureBombPrefab("SquareBomb", PrimitiveType.Cube,

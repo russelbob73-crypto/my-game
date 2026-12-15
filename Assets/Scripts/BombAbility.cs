@@ -14,6 +14,9 @@ public class BombAbility : MonoBehaviour
     public GameObject squareBombPrefab;
     public float cooldown = 3f;
 
+    public bool HasActiveBomb => activeBomb != null;
+    public float CooldownRemaining => Mathf.Max(0f, nextUseTime - Time.time);
+
     private AbilityManager abilities;
     private Bomb activeBomb;
     private float nextUseTime;
