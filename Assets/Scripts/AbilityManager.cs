@@ -47,6 +47,7 @@ public class AbilityManager : MonoBehaviour
             wheelIndex = (int)current;
             mouseAccum = 0f;
             Time.timeScale = 0f; // time stops while choosing
+            BuildWheelUI(); // rebuild fresh so it always shows
             if (wheelPanel != null) wheelPanel.SetActive(true);
             RefreshWheel();
         }
@@ -99,16 +100,25 @@ public class AbilityManager : MonoBehaviour
 
     void BuildWheelUI()
     {
+        if (wheelPanel != null)
+        {
+            // Reuse existing UI; just make sure it's visible and on top.
+            Canvas existing = wheelPanel.GetComponentInParent<Canvas>(true);
+            if (existing != null) { existing.enabled = true; existing.sortingOrder = 30; }
+            return;
+        }
         GameObject canvasObj = new GameObject("Ability Wheel UI");
         Canvas canvas = canvasObj.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 20;
+        canvas.sortingOrder = 30;
         CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         scaler.referenceResolution = new Vector2(1920, 1080);
 
         wheelPanel = new GameObject("Ability Wheel");
         wheelPanel.transform.SetParent(canvasObj.transform, false);
+        Image panelBg = wheelPanel.AddComponent<Image>();
+        panelBg.color = new Color(0.05f, 0.08f, 0.12f, 0.85f);
         RectTransform prt = wheelPanel.GetComponent<RectTransform>();
         prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f);
         prt.pivot = new Vector2(0.5f, 0.5f);
