@@ -47,11 +47,13 @@ public class ThirdPersonCamera : MonoBehaviour
                 Vector3 behind = flat.sqrMagnitude > 1f
                     ? -flat.normalized : -body.forward;
                 Vector3 desired = body.position + behind * 6.5f + Vector3.up * 4f;
-                float k = 1f - Mathf.Exp(-2.2f * Time.deltaTime);
-                transform.position = Vector3.Lerp(transform.position, desired, k);
+                // Lock onto the body fast; only the angle drifts slowly.
+                float posK = 1f - Mathf.Exp(-10f * Time.deltaTime);
+                float rotK = 1f - Mathf.Exp(-2.2f * Time.deltaTime);
+                transform.position = Vector3.Lerp(transform.position, desired, posK);
                 Quaternion look = Quaternion.LookRotation(
                     (body.position + Vector3.up * 0.5f) - transform.position);
-                transform.rotation = Quaternion.Slerp(transform.rotation, look, k);
+                transform.rotation = Quaternion.Slerp(transform.rotation, look, rotK);
             }
             return;
         }
