@@ -119,15 +119,25 @@ public class GameHUD : MonoBehaviour
         promptText.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         promptText.rectTransform.anchoredPosition = new Vector2(0, -70);
 
-        // Crosshair dot
-        Text cross = MakeText(canvasObj.transform, Vector2.zero,
-            new Vector2(40, 40), 24, TextAnchor.MiddleCenter);
-        cross.text = "+";
-        cross.rectTransform.anchorMin = new Vector2(0.5f, 0.5f);
-        cross.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-        cross.rectTransform.pivot = new Vector2(0.5f, 0.5f);
-        cross.rectTransform.anchoredPosition = Vector2.zero;
+        // Crosshair: drawn with images so it's EXACTLY screen-centre,
+        // matching the pickup/magnet ray (a "+" text glyph sits high).
+        MakeCrosshairBar(canvasObj.transform, new Vector2(22, 3));
+        MakeCrosshairBar(canvasObj.transform, new Vector2(3, 22));
+        MakeCrosshairBar(canvasObj.transform, new Vector2(5, 5));
 
+    }
+
+    void MakeCrosshairBar(Transform parent, Vector2 size)
+    {
+        GameObject obj = new GameObject("Crosshair");
+        obj.transform.SetParent(parent, false);
+        Image img = obj.AddComponent<Image>();
+        img.color = new Color(1f, 1f, 1f, 0.9f);
+        RectTransform rt = obj.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = size;
+        rt.anchoredPosition = Vector2.zero;
     }
 
     void MakeBar(Transform parent, Vector2 pos, Vector2 size, Color fillColor, out Image fill)
