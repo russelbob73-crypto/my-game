@@ -3,9 +3,10 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// Selects the hero's rune-like abilities:
-/// 1 = Magnet, 2 = Stasis (draw), 3 = Round Bomb, 4 = Square Bomb.
-/// Attach to Player. Optional UI Text shows the selected ability.
+/// Abilities: Magnet, Stasis (draw), Round Bomb, Square Bomb.
+/// HOLD R: time stops, move mouse left/right to choose, release R to equip
+/// (BOTW-style quick select). Number keys 1-4 still work as shortcuts.
+/// Attach to Player.
 /// </summary>
 public class AbilityManager : MonoBehaviour
 {
@@ -13,22 +14,150 @@ public class AbilityManager : MonoBehaviour
     public Ability current = Ability.Magnet;
     public Text abilityText;
 
+    public static bool WheelOpen { get; private set; }
+
+    private static readonly string[] Names =
+        { "Magnet", "Stasis", "Round Bomb", "Square Bomb" };
+
+    private int wheelIndex;
+    private float mouseAccum;
+    private GameObject wheelPanel;
+    private Image[] wheelSlots = new Image[4];
+    private Text[] wheelLabels = new Text[4];
+
+    void Start() => BuildWheelUI();
+
     void Update()
     {
         var kb = Keyboard.current;
-        if (kb == null) return;
-        if (kb.digit1Key.wasPressedThisFrame) current = Ability.Magnet;
-        if (kb.digit2Key.wasPressedThisFrame) current = Ability.Stasis;
-        if (kb.digit3Key.wasPressedThisFrame) current = Ability.RoundBomb;
-        if (kb.digit4Key.wasPressedThisFrame) current = Ability.SquareBomb;
+        var mouse = Mouse.current;
+        if (kb == null || Inventory.IsOpen) return;
+
+        if (!WheelOpen)
+        {
+            if (kb.digit1Key.wasPressedThisFrame) current = Ability.Magnet;
+            if (kb.digit2Key.wasPressedThisFrame) current = Ability.Stasis;
+            if (kb.digit3Key.wasPressedThisFrame) current = Ability.RoundBomb;
+            if (kb.digit4Key.wasPressedThisFrame) current = Ability.SquareBomb;
+        }
+
+        if (kb.rKey.wasPressedThisFrame && !Inventory.WheelOpen)
+        {
+            WheelOpen = true;
+            wheelIndex = (int)current;
+            mouseAccum = 0f;
+            Time.timeScale = 0f; // time stops while choosing
+            if (wheelPanel != null) wheelPanel.SetActive(true);
+            RefreshWheel();
+        }
+
+        if (WheelOpen && mouse != null)
+        {
+            mouseAccum += mouse.delta.ReadValue().x;
+            while (mouseAccum > 60f) { mouseAccum -= 60f; Step(1); }
+            while (mouseAccum < -60f) { mouseAccum += 60f; Step(-1); }
+        }
+
+        if (WheelOpen && kb.rKey.wasReleasedThisFrame)
+        {
+            current = (Ability)wheelIndex;
+            WheelOpen = false;
+            Time.timeScale = 1f;
+            if (wheelPanel != null) wheelPanel.SetActive(false);
+        }
 
         if (abilityText != null)
             abilityText.text = current switch
             {
                 Ability.Magnet => "Magnet (click: grab/release metal)",
-                Ability.Stasis => "Stasis (hold Left Mouse: draw, release: freeze)",
+                Ability.Stasis => "Stasis (hold Left Mouse: draw with crosshair, release: freeze)",
                 Ability.RoundBomb => "Round Bomb (B: place, B again: detonate)",
                 _ => "Square Bomb (B: place, B again: detonate)",
             };
+    }
+
+    void Step(int dir)
+    {
+        wheelIndex = (wheelIndex + dir + Names.Length) % Names.Length;
+        RefreshWheel();
+    }
+
+    void RefreshWheel()
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            bool selected = i == wheelIndex;
+            if (wheelSlots[i] != null)
+                wheelSlots[i].color = selected
+                    ? new Color(0.2f, 0.75f, 0.95f, 0.95f)
+                    : new Color(0f, 0f, 0f, 0.6f);
+            if (wheelLabels[i] != null)
+                wheelLabels[i].color = selected ? Color.black : Color.white;
+        }
+    }
+
+    void BuildWheelUI()
+    {
+        GameObject canvasObj = new GameObject("Ability Wheel UI");
+        Canvas canvas = canvasObj.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 20;
+        CanvasScaler scaler = canvasObj.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920, 1080);
+
+        wheelPanel = new GameObject("Ability Wheel");
+        wheelPanel.transform.SetParent(canvasObj.transform, false);
+        RectTransform prt = wheelPanel.GetComponent<RectTransform>();
+        prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f);
+        prt.pivot = new Vector2(0.5f, 0.5f);
+        prt.sizeDelta = new Vector2(900, 220);
+
+        Text title = MakeText(wheelPanel.transform, 30);
+        title.text = "Abilities — move mouse ◀ ▶, release R to equip";
+        Place(title.rectTransform, new Vector2(0, 80), new Vector2(880, 44));
+
+        for (int i = 0; i < 4; i++)
+        {
+            GameObject slot = new GameObject("Ability " + Names[i]);
+            slot.transform.SetParent(wheelPanel.transform, false);
+            Image img = slot.AddComponent<Image>();
+            img.color = new Color(0f, 0f, 0f, 0.6f);
+            Place(slot.GetComponent<RectTransform>(),
+                new Vector2((i - 1.5f) * 212f, -10f), new Vector2(200, 90));
+            wheelSlots[i] = img;
+
+            Text label = MakeText(slot.transform, 26);
+            label.text = Names[i];
+            RectTransform lrt = label.rectTransform;
+            lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
+            lrt.offsetMin = Vector2.zero; lrt.offsetMax = Vector2.zero;
+            wheelLabels[i] = label;
+        }
+        wheelPanel.SetActive(false);
+    }
+
+    static void Place(RectTransform rt, Vector2 pos, Vector2 size)
+    {
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = size;
+        rt.anchoredPosition = pos;
+    }
+
+    Text MakeText(Transform parent, int fontSize)
+    {
+        GameObject obj = new GameObject("Text");
+        obj.transform.SetParent(parent, false);
+        Text text = obj.AddComponent<Text>();
+        text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (text.font == null) text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+        text.fontSize = fontSize;
+        text.alignment = TextAnchor.MiddleCenter;
+        text.color = Color.white;
+        Shadow shadow = obj.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.8f);
+        shadow.effectDistance = new Vector2(2, -2);
+        return text;
     }
 }

@@ -87,7 +87,7 @@ public class PlayerController3D : MonoBehaviour
     {
         var kb = Keyboard.current;
         var mouse = Mouse.current;
-        if (kb == null || mouse == null || Inventory.IsOpen) return;
+        if (kb == null || mouse == null || Inventory.IsOpen || Inventory.WheelOpen || AbilityManager.WheelOpen) return;
 
         // Cursor stays locked always: Stasis is drawn with the crosshair.
         if (mouse.leftButton.wasPressedThisFrame

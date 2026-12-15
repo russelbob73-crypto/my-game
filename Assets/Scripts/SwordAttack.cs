@@ -31,10 +31,11 @@ public class SwordAttack : MonoBehaviour
         var kb = Keyboard.current;
         if (kb == null || hitbox == null || Inventory.IsOpen) return;
 
-        if (kb.fKey.wasPressedThisFrame && Time.time >= nextSwingTime)
+        if (Inventory.SwingQueued && Time.time >= nextSwingTime)
         {
             Inventory inv = GetComponentInParent<Inventory>();
             if (inv != null && inv.EquippedWeapon == null) return; // no sword, no swing
+            Inventory.ConsumeSwing();
             nextSwingTime = Time.time + swingCooldown;
             swingStart = Time.time;
             hitbox.enabled = true;
