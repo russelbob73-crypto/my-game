@@ -73,6 +73,7 @@ public class PlayerController3D : MonoBehaviour
         abilities = GetComponent<AbilityManager>();
         stamina = maxStamina;
         if (GetComponent<GameHUD>() == null) gameObject.AddComponent<GameHUD>();
+        if (GetComponent<Inventory>() == null) gameObject.AddComponent<Inventory>();
         LockCursor(true);
     }
 
@@ -86,7 +87,7 @@ public class PlayerController3D : MonoBehaviour
     {
         var kb = Keyboard.current;
         var mouse = Mouse.current;
-        if (kb == null || mouse == null) return;
+        if (kb == null || mouse == null || Inventory.IsOpen) return;
 
         // Cursor stays locked always: Stasis is drawn with the crosshair.
         if (mouse.leftButton.wasPressedThisFrame

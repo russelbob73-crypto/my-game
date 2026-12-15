@@ -87,6 +87,22 @@ public class MagnetAbility : MonoBehaviour
             target.y = nearestAbove + halfHeight + 0.02f; // pop back on top of the floor
         Vector3 next = Vector3.Lerp(held.position, target, moveSpeed * Time.fixedDeltaTime);
         next.y = Mathf.Max(next.y, target.y); // never dip below the clamped height
+
+        // Collide with walls, cliff, enemy, player: stop at the surface.
+        Vector3 delta = next - held.position;
+        if (delta.magnitude > 0.001f && heldCol != null)
+        {
+            Vector3 half = heldCol.bounds.extents * 0.95f;
+            float allowed = delta.magnitude;
+            foreach (RaycastHit hit in Physics.BoxCastAll(held.position, half,
+                         delta.normalized, held.rotation, delta.magnitude))
+            {
+                if (hit.collider == heldCol || hit.collider.isTrigger) continue;
+                allowed = Mathf.Min(allowed, Mathf.Max(0f, hit.distance - 0.02f));
+            }
+            next = held.position + delta.normalized * allowed;
+            next.y = Mathf.Max(next.y, target.y);
+        }
         held.MovePosition(next);
     }
 

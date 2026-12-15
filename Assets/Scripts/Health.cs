@@ -10,7 +10,13 @@ public class Health : MonoBehaviour
     public int currentHearts;
     public UnityEvent onDeath;
 
-    void Start() => currentHearts = maxHearts;
+    private Vector3 spawnPosition;
+
+    void Start()
+    {
+        currentHearts = maxHearts;
+        spawnPosition = transform.position;
+    }
 
     public void TakeDamage(int amount)
     {
@@ -19,7 +25,20 @@ public class Health : MonoBehaviour
         if (currentHearts <= 0)
         {
             onDeath?.Invoke();
-            Destroy(gameObject);
+            if (CompareTag("Player"))
+            {
+                // Respawn at the start with full hearts.
+                currentHearts = maxHearts;
+                CharacterController cc = GetComponent<CharacterController>();
+                if (cc != null) cc.enabled = false;
+                transform.position = spawnPosition;
+                if (cc != null) cc.enabled = true;
+                Debug.Log("You died! Respawned.");
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
     }
 

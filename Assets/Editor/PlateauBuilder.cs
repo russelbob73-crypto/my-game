@@ -71,6 +71,7 @@ public static class PlateauBuilder
         EnsureComponent<StasisDrawAbility>(player);
         BombAbility bombs = EnsureComponent<BombAbility>(player);
         EnsureComponent<GameHUD>(player);
+        EnsureComponent<Inventory>(player);
         bombs.roundBombPrefab = EnsureBombPrefab("RoundBomb", PrimitiveType.Sphere,
             new Color(0.25f, 0.45f, 0.95f));
         bombs.squareBombPrefab = EnsureBombPrefab("SquareBomb", PrimitiveType.Cube,
@@ -165,6 +166,14 @@ public static class PlateauBuilder
             Undo.RegisterCreatedObjectUndo(rupee, "Build Plateau");
         }
 
+        // --- Gear pickups: Knight's Sword + Iron Shield ---
+        EnsurePickup("Knight's Sword Pickup", new Vector3(-4f, 1f, 2f),
+            new Color(0.85f, 0.87f, 0.95f), "Knight's Sword",
+            Inventory.ItemKind.Weapon, 2, 30);
+        EnsurePickup("Iron Shield Pickup", new Vector3(4f, 1f, -2f),
+            new Color(0.45f, 0.48f, 0.55f), "Iron Shield",
+            Inventory.ItemKind.Shield, 0, 40);
+
         // --- Save the scene so it survives this time ---
         if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
             AssetDatabase.CreateFolder("Assets", "Scenes");
@@ -180,6 +189,25 @@ public static class PlateauBuilder
         Debug.Log("Plateau built and saved to " + path +
                   ". Press Play, click the Game view, and try mouse-look + W. " +
                   "Climb the cliff, glide off, magnet the metal block, bomb the cracked wall.");
+    }
+
+    private static void EnsurePickup(string objName, Vector3 pos, Color color,
+        string itemName, Inventory.ItemKind kind, int damage, int durability)
+    {
+        if (GameObject.Find(objName) != null) return;
+        GameObject pickup = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        pickup.name = objName;
+        pickup.transform.position = pos;
+        pickup.transform.localScale = new Vector3(0.18f, 0.9f, 0.45f);
+        SetColor(pickup, color);
+        Collider col = pickup.GetComponent<Collider>();
+        if (col != null) { col.isTrigger = true; ((BoxCollider)col).size = Vector3.one * 2.2f; }
+        WeaponPickup wp = pickup.AddComponent<WeaponPickup>();
+        wp.itemName = itemName;
+        wp.kind = kind;
+        wp.damage = damage;
+        wp.durability = durability;
+        Undo.RegisterCreatedObjectUndo(pickup, "Build Plateau");
     }
 
     private static T EnsureComponent<T>(GameObject obj) where T : Component

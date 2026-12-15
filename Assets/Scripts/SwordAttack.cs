@@ -2,9 +2,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Left-click sword swing. Create an empty GameObject "SwordHitbox" as a
-/// child of Player, position it in front, add a Sphere Collider (Is Trigger),
-/// attach this script. Enemies need tag "Enemy" and a Health component.
+/// F = sword swing (left click is for abilities). Damage and durability
+/// come from the equipped weapon in Inventory. The hitbox is created
+/// automatically by Inventory; enemies need tag "Enemy" + Health.
 /// </summary>
 public class SwordAttack : MonoBehaviour
 {
@@ -13,28 +13,43 @@ public class SwordAttack : MonoBehaviour
 
     private float nextSwingTime;
     private Collider hitbox;
+    private Transform swordVisual;
+    private Quaternion swordRest;
+    private float swingStart = -99f;
 
     void Start()
     {
         hitbox = GetComponent<Collider>();
         if (hitbox != null) hitbox.enabled = false;
+        Transform parent = transform.parent;
+        if (parent != null) swordVisual = parent.Find("SwordVisual");
+        if (swordVisual != null) swordRest = swordVisual.localRotation;
     }
 
     void Update()
     {
-        var mouse = Mouse.current;
-        if (mouse == null || hitbox == null) return;
-        // Don't swing while drawing a Stasis shape
-        AbilityManager abilities = GetComponentInParent<AbilityManager>();
-        if (abilities != null && (abilities.current == AbilityManager.Ability.Stasis
-            || abilities.current == AbilityManager.Ability.Magnet)) return;
+        var kb = Keyboard.current;
+        if (kb == null || hitbox == null || Inventory.IsOpen) return;
 
-        if (mouse.leftButton.wasPressedThisFrame && Time.time >= nextSwingTime)
+        if (kb.fKey.wasPressedThisFrame && Time.time >= nextSwingTime)
         {
+            Inventory inv = GetComponentInParent<Inventory>();
+            if (inv != null && inv.EquippedWeapon == null) return; // no sword, no swing
             nextSwingTime = Time.time + swingCooldown;
+            swingStart = Time.time;
             hitbox.enabled = true;
             Invoke(nameof(DisableHitbox), 0.18f);
-            // TODO: play swing animation + sound here
+        }
+
+        // Swing animation: sweep the sword visual across.
+        if (swordVisual != null)
+        {
+            float t = (Time.time - swingStart) / 0.25f;
+            if (t < 1f)
+                swordVisual.localRotation = swordRest
+                    * Quaternion.Euler(0f, Mathf.Lerp(-80f, 80f, t), 0f);
+            else
+                swordVisual.localRotation = swordRest;
         }
     }
 
@@ -43,6 +58,10 @@ public class SwordAttack : MonoBehaviour
     void OnTriggerEnter(Collider other)
     {
         if (!other.CompareTag("Enemy")) return;
-        other.GetComponent<Health>()?.TakeDamage(damage);
+        Inventory inv = GetComponentInParent<Inventory>();
+        int dmg = inv != null && inv.EquippedWeapon != null
+            ? inv.EquippedWeapon.damage : damage;
+        other.GetComponent<Health>()?.TakeDamage(dmg);
+        inv?.DamageWeapon();
     }
 }
