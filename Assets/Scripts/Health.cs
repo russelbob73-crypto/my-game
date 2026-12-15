@@ -98,8 +98,9 @@ public class Health : MonoBehaviour
         if (CompareTag("Player"))
         {
             yield return new WaitForSeconds(3f);
+            // Death is a teleport home: snap, don't float across the map.
             transform.position = spawnPosition;
-            if (humanoid != null) yield return humanoid.AnimateGetUp(0.9f);
+            if (humanoid != null) humanoid.ResetRagdoll();
             currentHearts = maxHearts;
             if (cc != null) cc.enabled = true;
             if (controller != null) controller.enabled = true;

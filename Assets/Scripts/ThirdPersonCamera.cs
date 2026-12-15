@@ -61,7 +61,8 @@ public class ThirdPersonCamera : MonoBehaviour
         {
             // Ease back onto the hero instead of teleporting.
             wasDown = false;
-            blendT = 0f;
+            // Long teleport (death respawn): snap instead of flying home.
+            blendT = Vector3.Distance(transform.position, target.position) > 15f ? 1f : 0f;
             blendFromPos = transform.position;
             blendFromRot = transform.rotation;
             smoothedYaw = target.eulerAngles.y;
