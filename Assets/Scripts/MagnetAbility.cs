@@ -100,7 +100,7 @@ public class MagnetAbility : MonoBehaviour
         if (held == null) return;
         heldWasKinematic = held.isKinematic;
         held.isKinematic = true;
-        holdDistance = Mathf.Clamp(hit.distance, minDistance, maxDistance);
+        holdDistance = Mathf.Clamp(Vector3.Distance(Camera.main.transform.position, target.transform.position), minDistance, maxDistance);
         Debug.Log($"Magnet grabbed {held.gameObject.name}");
     }
 
