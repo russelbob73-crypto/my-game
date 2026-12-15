@@ -2,17 +2,17 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Magnesis-style magnet: aim at a metal object, press F to grab it,
+/// Magnesis-style magnet: aim the crosshair at a metal object, CLICK to grab it, click again to let go (F also works).
 /// it floats in front of you. Scroll wheel pushes/pulls it, F releases.
 /// Metal objects: tag "Metal" + Rigidbody + Collider.
 /// Attach to Player (needs AbilityManager).
 /// </summary>
 public class MagnetAbility : MonoBehaviour
 {
-    public float range = 18f;
-    public float holdDistance = 6f;
-    public float minDistance = 3f;
-    public float maxDistance = 14f;
+    public float range = 26f;
+    public float holdDistance = 6f; // metres in FRONT of the player
+    public float minDistance = 2.5f; // never closer than this, so it can't pass behind you
+    public float maxDistance = 22f;
     public float moveSpeed = 10f;
 
     private AbilityManager abilities;
@@ -41,7 +41,9 @@ public class MagnetAbility : MonoBehaviour
 
         SetTarget(held != null ? null : FindTarget());
 
-        if (kb.fKey.wasPressedThisFrame)
+        bool clicked = mouse != null && mouse.leftButton.wasPressedThisFrame
+                       && Cursor.lockState == CursorLockMode.Locked;
+        if (clicked || kb.fKey.wasPressedThisFrame)
         {
             if (held != null) Release();
             else TryGrab();
@@ -51,14 +53,16 @@ public class MagnetAbility : MonoBehaviour
         {
             float scroll = mouse.scroll.ReadValue().y;
             if (Mathf.Abs(scroll) > 0.01f)
-                holdDistance = Mathf.Clamp(holdDistance + Mathf.Sign(scroll), minDistance, maxDistance);
+                holdDistance = Mathf.Clamp(holdDistance + Mathf.Sign(scroll) * 1.5f, minDistance, maxDistance);
         }
     }
 
     void FixedUpdate()
     {
         if (held == null) return;
-        Vector3 target = Camera.main.transform.position
+        // Measured from the PLAYER along where the camera looks, so the
+        // object always stays in front of you and can reach far ahead.
+        Vector3 target = transform.position + Vector3.up
                        + Camera.main.transform.forward * holdDistance;
         held.MovePosition(Vector3.Lerp(held.position, target, moveSpeed * Time.fixedDeltaTime));
     }
@@ -100,7 +104,7 @@ public class MagnetAbility : MonoBehaviour
         if (held == null) return;
         heldWasKinematic = held.isKinematic;
         held.isKinematic = true;
-        holdDistance = Mathf.Clamp(Vector3.Distance(Camera.main.transform.position, target.transform.position), minDistance, maxDistance);
+        holdDistance = Mathf.Clamp(Vector3.Distance(transform.position, target.transform.position), minDistance, maxDistance);
         Debug.Log($"Magnet grabbed {held.gameObject.name}");
     }
 

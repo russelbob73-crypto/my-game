@@ -26,7 +26,8 @@ public class SwordAttack : MonoBehaviour
         if (mouse == null || hitbox == null) return;
         // Don't swing while drawing a Stasis shape
         AbilityManager abilities = GetComponentInParent<AbilityManager>();
-        if (abilities != null && abilities.current == AbilityManager.Ability.Stasis) return;
+        if (abilities != null && (abilities.current == AbilityManager.Ability.Stasis
+            || abilities.current == AbilityManager.Ability.Magnet)) return;
 
         if (mouse.leftButton.wasPressedThisFrame && Time.time >= nextSwingTime)
         {

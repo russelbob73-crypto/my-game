@@ -25,7 +25,7 @@ public class AbilityManager : MonoBehaviour
         if (abilityText != null)
             abilityText.text = current switch
             {
-                Ability.Magnet => "Magnet (F: grab/release metal)",
+                Ability.Magnet => "Magnet (click: grab/release metal)",
                 Ability.Stasis => "Stasis (hold Left Mouse: draw, release: freeze)",
                 Ability.RoundBomb => "Round Bomb (B: place, B again: detonate)",
                 _ => "Square Bomb (B: place, B again: detonate)",

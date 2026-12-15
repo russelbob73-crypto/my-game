@@ -41,14 +41,14 @@ public class GameHUD : MonoBehaviour
     {
         if (health != null && health.maxHearts > 0)
         {
-            healthFill.fillAmount = (float)health.currentHearts / health.maxHearts;
+            SetBar(healthFill, (float)health.currentHearts / health.maxHearts);
             heartsText.text = new string('♥', Mathf.Max(0, health.currentHearts))
                             + new string('♡', Mathf.Max(0, health.maxHearts - health.currentHearts));
         }
 
         if (player != null)
         {
-            staminaFill.fillAmount = player.Stamina01;
+            SetBar(staminaFill, player.Stamina01);
             staminaFill.color = player.Stamina01 < 0.25f
                 ? new Color(0.95f, 0.3f, 0.25f)
                 : new Color(0.35f, 0.9f, 0.4f);
@@ -75,9 +75,9 @@ public class GameHUD : MonoBehaviour
         {
             case AbilityManager.Ability.Magnet:
                 if (magnet != null && magnet.IsHolding)
-                    return "Magnet: holding — F release, scroll push/pull";
+                    return "Magnet: holding — click to release, scroll push/pull";
                 if (magnet != null && magnet.TargetInRange != null)
-                    return $"Magnet: {magnet.TargetInRange.name} in range — F to grab";
+                    return $"Magnet: {magnet.TargetInRange.name} in range — click to grab";
                 return "Magnet: aim at a metal object";
             case AbilityManager.Ability.Stasis:
                 return "Stasis: hold Left Mouse to draw, release to freeze";
@@ -170,14 +170,17 @@ public class GameHUD : MonoBehaviour
         fillObj.transform.SetParent(bgObj.transform, false);
         fill = fillObj.AddComponent<Image>();
         fill.color = fillColor;
-        fill.type = Image.Type.Filled;
-        fill.fillMethod = Image.FillMethod.Horizontal;
-        fill.fillAmount = 1f;
         RectTransform frt = fillObj.GetComponent<RectTransform>();
         frt.anchorMin = Vector2.zero;
         frt.anchorMax = Vector2.one;
         frt.offsetMin = new Vector2(2, 2);
         frt.offsetMax = new Vector2(-2, -2);
+    }
+
+    static void SetBar(Image fill, float value01)
+    {
+        RectTransform rt = fill.rectTransform;
+        rt.anchorMax = new Vector2(Mathf.Clamp01(value01), 1f);
     }
 
     Text MakeText(Transform parent, Vector2 pos, Vector2 size, int fontSize, TextAnchor align)
