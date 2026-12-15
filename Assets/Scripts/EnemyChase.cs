@@ -33,6 +33,7 @@ public class EnemyChase : MonoBehaviour
         controller.height = 2f;
         controller.radius = 0.5f;
         controller.center = Vector3.zero;
+        if (GetComponent<EnemyAnimator>() == null) gameObject.AddComponent<EnemyAnimator>();
 
         if (player == null)
         {
