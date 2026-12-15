@@ -51,33 +51,59 @@ public class ThirdPersonCamera : MonoBehaviour
         smoothedYaw = Mathf.LerpAngle(smoothedYaw, target.eulerAngles.y, yawK);
         smoothedPitch = Mathf.Lerp(smoothedPitch, pitch, yawK);
 
-        Vector3 focus = target.position + Vector3.up * height;
+        // Focus at head height, low enough to fit under low ceilings.
+        Vector3 focus = target.position + Vector3.up * Mathf.Min(height, 1.5f);
 
-        // Don't go through walls/ceilings: pull in before the first surface.
-        // If that squeezes the camera too close (low ceiling), flatten the
-        // pitch so it slides down behind the player instead of into the roof.
+        // Don't go through walls/ceilings. Try the full distance; if the
+        // camera would be inside geometry, step closer, and flatten the
+        // pitch so it slides down behind the player under low ceilings.
         float usePitch = smoothedPitch;
         Vector3 desiredDir = Vector3.back;
-        float allowed = distance;
-        for (int attempt = 0; attempt < 6; attempt++)
+        float allowed = 1.1f;
+        for (int attempt = 0; attempt < 7; attempt++)
         {
             Quaternion rot = Quaternion.Euler(usePitch, smoothedYaw, 0f);
             desiredDir = -(rot * Vector3.forward);
-            allowed = distance;
-            foreach (RaycastHit hit in Physics.SphereCastAll(focus, 0.35f, desiredDir, distance))
-            {
-                if (hit.transform == target || hit.transform.IsChildOf(target)) continue;
-                if (hit.collider.isTrigger) continue;
-                allowed = Mathf.Min(allowed, Mathf.Max(1.1f, hit.distance - 0.25f));
-            }
+            allowed = FindClearDistance(focus, desiredDir, distance);
             if (allowed >= 3f || usePitch <= -5f) break;
             usePitch = Mathf.Max(-5f, usePitch - 12f);
         }
+
         // Zoom in fast when a wall is close, ease back out slowly.
         float distK = 1f - Mathf.Exp(-(allowed < currentDistance ? 18f : 4f) * Time.deltaTime);
         currentDistance = Mathf.Lerp(currentDistance, allowed, distK);
+        // Hard guarantee: never render from inside geometry.
+        if (!IsClear(focus + desiredDir * currentDistance))
+            currentDistance = allowed;
 
         transform.position = focus + desiredDir * currentDistance;
         transform.LookAt(focus);
+    }
+
+    float FindClearDistance(Vector3 focus, Vector3 dir, float maxDist)
+    {
+        float allowed = maxDist;
+        foreach (RaycastHit hit in Physics.SphereCastAll(focus, 0.35f, dir, maxDist))
+        {
+            if (hit.transform == target || hit.transform.IsChildOf(target)) continue;
+            if (hit.collider.isTrigger) continue;
+            allowed = Mathf.Min(allowed, Mathf.Max(1.1f, hit.distance - 0.25f));
+        }
+        // SphereCast misses geometry the origin starts inside, so also
+        // step in until the camera position itself is clear.
+        while (allowed > 1.1f && !IsClear(focus + dir * allowed))
+            allowed -= 0.25f;
+        return Mathf.Max(1.1f, allowed);
+    }
+
+    bool IsClear(Vector3 pos)
+    {
+        foreach (Collider col in Physics.OverlapSphere(pos, 0.32f))
+        {
+            if (col.transform == target || col.transform.IsChildOf(target)) continue;
+            if (col.isTrigger) continue;
+            return false;
+        }
+        return true;
     }
 }
