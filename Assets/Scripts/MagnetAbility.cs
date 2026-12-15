@@ -70,12 +70,20 @@ public class MagnetAbility : MonoBehaviour
         // Stopped by the floor (or any surface under it): never sink through.
         Collider heldCol = held.GetComponent<Collider>();
         float halfHeight = heldCol != null ? heldCol.bounds.extents.y : 0.5f;
-        foreach (RaycastHit hit in Physics.RaycastAll(target + Vector3.up * 10f, Vector3.down, 30f))
+        float floorY = float.NegativeInfinity;   // highest surface at/below target
+        float nearestAbove = float.PositiveInfinity; // if target ended up under a floor
+        foreach (RaycastHit hit in Physics.RaycastAll(target + Vector3.up * 10f, Vector3.down, 40f))
         {
             if (hit.collider == heldCol) continue;
-            if (hit.point.y > target.y + 0.5f) continue; // surface above target, ignore
-            target.y = Mathf.Max(target.y, hit.point.y + halfHeight + 0.02f);
+            if (hit.point.y <= target.y + 0.01f)
+                floorY = Mathf.Max(floorY, hit.point.y);
+            else
+                nearestAbove = Mathf.Min(nearestAbove, hit.point.y);
         }
+        if (floorY > float.NegativeInfinity)
+            target.y = Mathf.Max(target.y, floorY + halfHeight + 0.02f);
+        else if (nearestAbove < float.PositiveInfinity && nearestAbove - target.y < 3f)
+            target.y = nearestAbove + halfHeight + 0.02f; // pop back on top of the floor
         held.MovePosition(Vector3.Lerp(held.position, target, moveSpeed * Time.fixedDeltaTime));
     }
 
@@ -127,6 +135,7 @@ public class MagnetAbility : MonoBehaviour
         if (held == null) return;
         heldWasKinematic = held.isKinematic;
         held.isKinematic = true;
+        held.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         holdDistance = Mathf.Clamp(Vector3.Distance(transform.position, target.transform.position), minDistance, maxDistance);
         Debug.Log($"Magnet grabbed {held.gameObject.name}");
     }
