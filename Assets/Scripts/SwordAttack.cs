@@ -11,7 +11,7 @@ using UnityEngine.InputSystem;
 public class SwordAttack : MonoBehaviour
 {
     public int damage = 1;
-    public float swingCooldown = 0.45f;
+    public float swingCooldown = 0.75f;
 
     private float nextSwingTime;
     private Collider hitbox;
