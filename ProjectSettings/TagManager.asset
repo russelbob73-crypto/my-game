@@ -8,6 +8,8 @@ TagManager:
   - Enemy
   - Metal
   - Cracked
+  - Unclimbable
+  - Climbable
   layers:
   - Default
   - TransparentFX
