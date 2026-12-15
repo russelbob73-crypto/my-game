@@ -66,6 +66,15 @@ public class MagnetAbility : MonoBehaviour
         float camToPlayer = Vector3.Distance(Camera.main.transform.position, transform.position);
         Vector3 target = Camera.main.transform.position
                        + Camera.main.transform.forward * (camToPlayer + holdDistance);
+        // Stopped by the floor (or any surface under it): never sink through.
+        Collider heldCol = held.GetComponent<Collider>();
+        float halfHeight = heldCol != null ? heldCol.bounds.extents.y : 0.5f;
+        foreach (RaycastHit hit in Physics.RaycastAll(target + Vector3.up * 10f, Vector3.down, 30f))
+        {
+            if (hit.collider == heldCol) continue;
+            if (hit.point.y > target.y + 0.5f) continue; // surface above target, ignore
+            target.y = Mathf.Max(target.y, hit.point.y + halfHeight + 0.02f);
+        }
         held.MovePosition(Vector3.Lerp(held.position, target, moveSpeed * Time.fixedDeltaTime));
     }
 

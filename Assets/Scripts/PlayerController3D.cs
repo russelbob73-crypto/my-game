@@ -43,10 +43,29 @@ public class PlayerController3D : MonoBehaviour
     private float mantleTimer;
     private bool isGliding;
     private float staminaRegenDelay;
+    private bool staminaExhausted;
 
     public float Stamina01 => Mathf.Clamp01(stamina / maxStamina);
     public bool IsClimbing => isClimbing;
     public bool IsGliding => isGliding;
+    public bool StaminaExhausted => staminaExhausted;
+    public bool CanUseStamina => !staminaExhausted && stamina > 0f;
+
+    /// Drain stamina over time (per-second rate). Returns false when
+    /// exhausted: hitting zero locks stamina out until it fully recharges.
+    public bool SpendStamina(float perSecond, float deltaTime)
+    {
+        if (staminaExhausted) return false;
+        stamina -= perSecond * deltaTime;
+        staminaRegenDelay = 0.8f;
+        if (stamina <= 0f)
+        {
+            stamina = 0f;
+            staminaExhausted = true;
+            return false;
+        }
+        return true;
+    }
 
     void Start()
     {
@@ -98,9 +117,9 @@ public class PlayerController3D : MonoBehaviour
 
         bool wallAhead = Physics.Raycast(transform.position + Vector3.up,
             transform.forward, 0.9f, climbableMask);
-        if (wallAhead && input.y > 0.1f && stamina > 0f) isClimbing = true;
+        if (wallAhead && input.y > 0.1f && CanUseStamina) isClimbing = true;
         if (grounded && input.y <= 0.1f) isClimbing = false;
-        if (stamina <= 0f) isClimbing = false;
+        if (!CanUseStamina) isClimbing = false;
 
         // Reached the top: the wall ended, so mantle up onto the ledge
         // instead of climbing into the sky forever.
@@ -123,7 +142,7 @@ public class PlayerController3D : MonoBehaviour
         if (isClimbing)
         {
             usingStamina = true;
-            stamina -= climbDrain * Time.deltaTime;
+            SpendStamina(climbDrain, Time.deltaTime);
             verticalVelocity = 0f;
             Vector3 climbMove = Vector3.up * (input.y * climbSpeed)
                               + transform.right * (input.x * climbSpeed * 0.7f);
@@ -139,10 +158,10 @@ public class PlayerController3D : MonoBehaviour
         }
 
         isGliding = !grounded && verticalVelocity < 0f
-                    && kb.spaceKey.isPressed && stamina > 0f;
+                    && kb.spaceKey.isPressed && CanUseStamina;
 
-        bool sprinting = kb.leftShiftKey.isPressed && input.y > 0.1f && stamina > 0f;
-        if (sprinting) { usingStamina = true; stamina -= sprintDrain * Time.deltaTime; }
+        bool sprinting = kb.leftShiftKey.isPressed && input.y > 0.1f && CanUseStamina;
+        if (sprinting) { usingStamina = true; SpendStamina(sprintDrain, Time.deltaTime); }
         float speed = sprinting ? sprintSpeed : walkSpeed;
 
         if (grounded)
@@ -156,7 +175,7 @@ public class PlayerController3D : MonoBehaviour
         if (isGliding)
         {
             usingStamina = true;
-            stamina -= glideDrain * Time.deltaTime;
+            SpendStamina(glideDrain, Time.deltaTime);
             velocity = transform.forward * glideForwardSpeed + Vector3.up * glideFallSpeed;
         }
         else
@@ -175,6 +194,7 @@ public class PlayerController3D : MonoBehaviour
         staminaRegenDelay -= Time.deltaTime;
         if (staminaRegenDelay <= 0f)
             stamina = Mathf.Min(stamina + staminaRegen * Time.deltaTime, maxStamina);
+        if (staminaExhausted && stamina >= maxStamina) staminaExhausted = false;
         stamina = Mathf.Clamp(stamina, 0f, maxStamina);
     }
 }

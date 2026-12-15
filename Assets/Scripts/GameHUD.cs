@@ -51,9 +51,11 @@ public class GameHUD : MonoBehaviour
         if (player != null)
         {
             SetBar(staminaFill, player.Stamina01);
-            staminaFill.color = player.Stamina01 < 0.25f
-                ? new Color(0.95f, 0.3f, 0.25f)
-                : new Color(0.35f, 0.9f, 0.4f);
+            staminaFill.color = player.StaminaExhausted
+                ? new Color(0.55f, 0.15f, 0.15f)
+                : player.Stamina01 < 0.25f
+                    ? new Color(0.95f, 0.3f, 0.25f)
+                    : new Color(0.35f, 0.9f, 0.4f);
         }
 
         if (abilities != null)
@@ -83,14 +85,14 @@ public class GameHUD : MonoBehaviour
                 return "Magnet: aim at a metal object";
             case AbilityManager.Ability.Stasis:
                 if (stasis != null && stasis.IsDrawing)
-                    return "Stasis: drawing… release to freeze everything inside";
+                    return "Bullet time! Drawing… release to freeze (stamina draining)";
                 if (stasis != null && Time.time - stasis.LastFreezeTime < 2.5f)
                     return stasis.LastFreezeCount > 0
                         ? $"Stasis froze {stasis.LastFreezeCount} object(s)!"
                         : "Stasis: nothing in the drawing — circle an object";
                 if (stasis != null && stasis.CooldownRemaining > 0f)
                     return $"Stasis recharging… {stasis.CooldownRemaining:0.0}s";
-                return "Stasis: hold Left Mouse to draw around objects, release to freeze";
+                return "Stasis: hold Left Mouse — bullet time while you draw, release to freeze";
             default:
                 if (bombs != null && bombs.HasActiveBomb)
                     return "Bomb out — B to detonate!";
