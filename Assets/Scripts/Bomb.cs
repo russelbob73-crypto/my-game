@@ -25,6 +25,12 @@ public class Bomb : MonoBehaviour
                 rb.AddExplosionForce(blastForce, transform.position, blastRadius, 1f);
             if (hit.CompareTag("Enemy"))
                 hit.GetComponent<Health>()?.TakeDamage(damage);
+            if (hit.CompareTag("Player"))
+            {
+                Vector3 shove = (hit.transform.position - transform.position).normalized
+                    * 7f + Vector3.up * 5f;
+                hit.GetComponent<Health>()?.TakeDamage(1, shove, true);
+            }
         }
         // TODO: explosion particles + sound here
         Destroy(gameObject);
