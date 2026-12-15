@@ -53,6 +53,7 @@ public class PlayerController3D : MonoBehaviour
         controller = GetComponent<CharacterController>();
         abilities = GetComponent<AbilityManager>();
         stamina = maxStamina;
+        if (GetComponent<GameHUD>() == null) gameObject.AddComponent<GameHUD>();
         LockCursor(true);
     }
 
@@ -107,12 +108,12 @@ public class PlayerController3D : MonoBehaviour
         {
             isClimbing = false;
             isMantling = true;
-            mantleTimer = 0.3f;
+            mantleTimer = 0.45f;
         }
         if (isMantling)
         {
             mantleTimer -= Time.deltaTime;
-            Vector3 mantleMove = transform.forward * 3.2f + Vector3.up * 2.2f;
+            Vector3 mantleMove = transform.forward * 3.2f + Vector3.up * 4.6f;
             controller.Move(mantleMove * Time.deltaTime);
             if (mantleTimer <= 0f) { isMantling = false; verticalVelocity = -2f; }
             RegenStamina(false);
