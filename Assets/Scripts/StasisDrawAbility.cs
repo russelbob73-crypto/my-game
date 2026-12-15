@@ -65,7 +65,7 @@ public class StasisDrawAbility : MonoBehaviour
     {
         var mouse = Mouse.current;
         if (mouse == null || abilities == null) return;
-        if (abilities.current != AbilityManager.Ability.Stasis)
+        if (!AbilityManager.AbilityMode || abilities.current != AbilityManager.Ability.Stasis)
         {
             if (drawing) { drawing = false; EndBulletTime(); }
             return;

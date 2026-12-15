@@ -53,7 +53,9 @@ public class GameHUD : MonoBehaviour
         }
 
         if (abilities != null)
-            promptText.text = PromptFor(abilities.current);
+            promptText.text = AbilityManager.AbilityMode
+                ? PromptFor(abilities.current)
+                : "Sword — click to swing, tap R for abilities";
     }
 
     string PromptFor(AbilityManager.Ability ability)

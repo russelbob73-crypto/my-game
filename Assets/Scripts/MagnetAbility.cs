@@ -33,7 +33,7 @@ public class MagnetAbility : MonoBehaviour
         var kb = Keyboard.current;
         var mouse = Mouse.current;
         if (kb == null || abilities == null) return;
-        if (abilities.current != AbilityManager.Ability.Magnet)
+        if (!AbilityManager.AbilityMode || abilities.current != AbilityManager.Ability.Magnet)
         {
             if (held != null) Release();
             SetTarget(null);

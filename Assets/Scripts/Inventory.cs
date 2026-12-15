@@ -138,6 +138,7 @@ public class Inventory : MonoBehaviour
             if (keyReleased)
             {
                 if (WheelOpen) CloseWheel(equip: true);
+                else if (!wheelIsShield) AbilityManager.SetSwordMode(); // tap F = sword
                 fHeld = false;
             }
         }

@@ -4,6 +4,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Abilities: Magnet, Stasis (draw), Round Bomb, Square Bomb.
+/// TAP R = switch to abilities (click uses the ability).
+/// TAP F = switch back to sword (click swings).
 /// HOLD R: time stops, move mouse left/right to choose, release R to equip
 /// (BOTW-style quick select). Number keys 1-4 still work as shortcuts.
 /// Attach to Player.
@@ -15,11 +17,16 @@ public class AbilityManager : MonoBehaviour
     public Text abilityText;
 
     public static bool WheelOpen { get; private set; }
+    /// True = click uses ability, False = click swings sword.
+    public static bool AbilityMode { get; private set; }
+    public static void SetSwordMode() => AbilityMode = false;
 
     private static readonly string[] Names =
         { "Magnet", "Stasis", "Round Bomb", "Square Bomb" };
 
     private int wheelIndex;
+    private float rPressedAt = -99f;
+    private bool rHeld;
     private float mouseAccum;
     private GameObject wheelPanel;
     private Image[] wheelSlots = new Image[4];
@@ -43,6 +50,12 @@ public class AbilityManager : MonoBehaviour
 
         if (kb.rKey.wasPressedThisFrame && !Inventory.WheelOpen)
         {
+            rHeld = true;
+            rPressedAt = Time.unscaledTime;
+        }
+        if (rHeld && !WheelOpen && kb.rKey.isPressed
+            && Time.unscaledTime - rPressedAt > 0.25f && !Inventory.WheelOpen)
+        {
             WheelOpen = true;
             wheelIndex = (int)current;
             mouseAccum = 0f;
@@ -59,12 +72,17 @@ public class AbilityManager : MonoBehaviour
             while (mouseAccum < -60f) { mouseAccum += 60f; Step(-1); }
         }
 
-        if (WheelOpen && kb.rKey.wasReleasedThisFrame)
+        if (kb.rKey.wasReleasedThisFrame)
         {
-            current = (Ability)wheelIndex;
-            WheelOpen = false;
-            Time.timeScale = 1f;
-            if (wheelPanel != null) wheelPanel.SetActive(false);
+            if (WheelOpen)
+            {
+                current = (Ability)wheelIndex;
+                WheelOpen = false;
+                Time.timeScale = 1f;
+                if (wheelPanel != null) wheelPanel.SetActive(false);
+            }
+            AbilityMode = true; // tap or wheel: abilities active
+            rHeld = false;
         }
 
         if (abilityText != null)

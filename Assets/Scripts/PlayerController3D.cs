@@ -113,8 +113,17 @@ public class PlayerController3D : MonoBehaviour
         bool grounded = controller.isGrounded;
         bool usingStamina = false;
 
-        bool wallAhead = Physics.Raycast(transform.position + Vector3.up,
-            transform.forward, 0.9f, climbableMask);
+        // Wall ahead? Ignore our own colliders (sword hitbox!) or spamming
+        // swings while moving makes us climb our own hitbox and fly.
+        bool wallAhead = false;
+        foreach (RaycastHit hit in Physics.RaycastAll(transform.position + Vector3.up,
+                     transform.forward, 0.9f, climbableMask))
+        {
+            if (hit.transform == transform || hit.transform.IsChildOf(transform)) continue;
+            if (hit.collider.isTrigger) continue;
+            wallAhead = true;
+            break;
+        }
         if (wallAhead && input.y > 0.1f && CanUseStamina) isClimbing = true;
         if (grounded && input.y <= 0.1f) isClimbing = false;
         if (!CanUseStamina) isClimbing = false;
