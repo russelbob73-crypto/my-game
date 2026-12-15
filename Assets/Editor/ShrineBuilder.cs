@@ -38,7 +38,22 @@ public static class ShrineBuilder
         {
             // Shrine walls are unclimbable (smooth ancient stone).
             foreach (Transform child in existing.transform)
+            {
                 if (child.CompareTag("Untagged")) child.tag = "Unclimbable";
+                // Raised ceiling so the camera fits at the top of the shrine.
+                if (child.name == "Shrine Roof")
+                    child.position = new Vector3(child.position.x, 9.75f, child.position.z);
+                if (child.name.Contains("Wall") && child.name != "Shrine Cracked Door")
+                {
+                    child.position = new Vector3(child.position.x, 4.75f, child.position.z);
+                    child.localScale = new Vector3(child.localScale.x, 9.5f, child.localScale.z);
+                }
+                if (child.name == "Entrance Lintel")
+                {
+                    child.position = new Vector3(child.position.x, 8.25f, child.position.z);
+                    child.localScale = new Vector3(child.localScale.x, 2.5f, child.localScale.z);
+                }
+            }
             Debug.Log("Shrine already built — marked its walls Unclimbable. " +
                       "Delete the Shrine object first if you want to rebuild it.");
             return;
@@ -50,15 +65,15 @@ public static class ShrineBuilder
         // Shrine footprint: x 18..30, z 8..42, entrance on the south
         // wall (z = 8) facing back toward the plateau spawn.
         Box("Shrine Floor", new Vector3(24f, -0.25f, 25f), new Vector3(12f, 0.5f, 35f), FloorStone);
-        Box("Shrine Roof", new Vector3(24f, 7.25f, 25f), new Vector3(12f, 0.5f, 35f), DarkStone);
-        Box("Shrine West Wall", new Vector3(18.5f, 3.5f, 25f), new Vector3(1f, 7f, 35f), Stone);
-        Box("Shrine East Wall", new Vector3(29.5f, 3.5f, 25f), new Vector3(1f, 7f, 35f), Stone);
-        Box("Shrine Back Wall", new Vector3(24f, 3.5f, 42f), new Vector3(12f, 7f, 1f), Stone);
+        Box("Shrine Roof", new Vector3(24f, 9.75f, 25f), new Vector3(12f, 0.5f, 35f), DarkStone);
+        Box("Shrine West Wall", new Vector3(18.5f, 4.75f, 25f), new Vector3(1f, 9.5f, 35f), Stone);
+        Box("Shrine East Wall", new Vector3(29.5f, 4.75f, 25f), new Vector3(1f, 9.5f, 35f), Stone);
+        Box("Shrine Back Wall", new Vector3(24f, 4.75f, 42f), new Vector3(12f, 9.5f, 1f), Stone);
 
         // --- Entrance wall with a cracked door to bomb ---
-        Box("Entrance Wall Left", new Vector3(20.5f, 3.5f, 8f), new Vector3(3f, 7f, 1f), Stone);
-        Box("Entrance Wall Right", new Vector3(27.5f, 3.5f, 8f), new Vector3(3f, 7f, 1f), Stone);
-        Box("Entrance Lintel", new Vector3(24f, 6f, 8f), new Vector3(4f, 2f, 1f), Stone);
+        Box("Entrance Wall Left", new Vector3(20.5f, 4.75f, 8f), new Vector3(3f, 9.5f, 1f), Stone);
+        Box("Entrance Wall Right", new Vector3(27.5f, 4.75f, 8f), new Vector3(3f, 9.5f, 1f), Stone);
+        Box("Entrance Lintel", new Vector3(24f, 8.25f, 8f), new Vector3(4f, 2.5f, 1f), Stone);
         GameObject crackedDoor = Box("Shrine Cracked Door", new Vector3(24f, 2.5f, 8f),
             new Vector3(4f, 5f, 0.6f), CrackedColor);
         crackedDoor.tag = "Cracked";

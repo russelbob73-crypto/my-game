@@ -178,6 +178,21 @@ public static class PlateauBuilder
             new Color(0.45f, 0.48f, 0.55f), "Iron Shield",
             Inventory.ItemKind.Shield, 0, 40);
 
+        // --- Camera test tunnel: low ceiling, camera must slide behind you ---
+        if (GameObject.Find("Camera Test Tunnel") == null)
+        {
+            GameObject tunnel = new GameObject("Camera Test Tunnel");
+            Undo.RegisterCreatedObjectUndo(tunnel, "Build Plateau");
+            MakeTunnelPart(tunnel.transform, "Tunnel West Wall",
+                new Vector3(-14.5f, 1.3f, -6f), new Vector3(1f, 2.6f, 12f));
+            MakeTunnelPart(tunnel.transform, "Tunnel East Wall",
+                new Vector3(-9.5f, 1.3f, -6f), new Vector3(1f, 2.6f, 12f));
+            MakeTunnelPart(tunnel.transform, "Tunnel Roof",
+                new Vector3(-12f, 2.85f, -6f), new Vector3(6f, 0.5f, 12f));
+            MakeTunnelPart(tunnel.transform, "Tunnel Back Wall",
+                new Vector3(-12f, 1.3f, -12f), new Vector3(6f, 2.6f, 1f));
+        }
+
         // --- Save the scene so it survives this time ---
         if (!AssetDatabase.IsValidFolder("Assets/Scenes"))
             AssetDatabase.CreateFolder("Assets", "Scenes");
@@ -212,6 +227,18 @@ public static class PlateauBuilder
         wp.damage = damage;
         wp.durability = durability;
         Undo.RegisterCreatedObjectUndo(pickup, "Build Plateau");
+    }
+
+    private static void MakeTunnelPart(Transform parent, string partName,
+        Vector3 position, Vector3 scale)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = partName;
+        part.transform.SetParent(parent);
+        part.transform.position = position;
+        part.transform.localScale = scale;
+        part.tag = "Unclimbable";
+        SetColor(part, new Color(0.45f, 0.42f, 0.5f));
     }
 
     private static T EnsureComponent<T>(GameObject obj) where T : Component

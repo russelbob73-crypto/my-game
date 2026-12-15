@@ -51,17 +51,27 @@ public class ThirdPersonCamera : MonoBehaviour
         smoothedYaw = Mathf.LerpAngle(smoothedYaw, target.eulerAngles.y, yawK);
         smoothedPitch = Mathf.Lerp(smoothedPitch, pitch, yawK);
 
-        Quaternion rot = Quaternion.Euler(smoothedPitch, smoothedYaw, 0f);
         Vector3 focus = target.position + Vector3.up * height;
-        Vector3 desiredDir = -(rot * Vector3.forward);
 
-        // Don't go through walls: pull in to just before the first surface.
+        // Don't go through walls/ceilings: pull in before the first surface.
+        // If that squeezes the camera too close (low ceiling), flatten the
+        // pitch so it slides down behind the player instead of into the roof.
+        float usePitch = smoothedPitch;
+        Vector3 desiredDir = Vector3.back;
         float allowed = distance;
-        foreach (RaycastHit hit in Physics.SphereCastAll(focus, 0.35f, desiredDir, distance))
+        for (int attempt = 0; attempt < 6; attempt++)
         {
-            if (hit.transform == target || hit.transform.IsChildOf(target)) continue;
-            if (hit.collider.isTrigger) continue;
-            allowed = Mathf.Min(allowed, Mathf.Max(1.1f, hit.distance - 0.25f));
+            Quaternion rot = Quaternion.Euler(usePitch, smoothedYaw, 0f);
+            desiredDir = -(rot * Vector3.forward);
+            allowed = distance;
+            foreach (RaycastHit hit in Physics.SphereCastAll(focus, 0.35f, desiredDir, distance))
+            {
+                if (hit.transform == target || hit.transform.IsChildOf(target)) continue;
+                if (hit.collider.isTrigger) continue;
+                allowed = Mathf.Min(allowed, Mathf.Max(1.1f, hit.distance - 0.25f));
+            }
+            if (allowed >= 3f || usePitch <= -5f) break;
+            usePitch = Mathf.Max(-5f, usePitch - 12f);
         }
         // Zoom in fast when a wall is close, ease back out slowly.
         float distK = 1f - Mathf.Exp(-(allowed < currentDistance ? 18f : 4f) * Time.deltaTime);
