@@ -25,9 +25,9 @@ public class HumanoidVisual : MonoBehaviour
 
         h.hips = h.Part(root.transform, "Hips", new Vector3(0, -0.15f, 0),
             new Vector3(0.55f, 0.35f, 0.35f), pants);
-        h.torso = h.Part(h.hips, "Torso", new Vector3(0, 0.45f, 0),
+        h.torso = h.Part(h.hips, "Torso", new Vector3(0, 0.5f, 0),
             new Vector3(0.65f, 0.7f, 0.4f), tunic);
-        h.head = h.Part(h.torso, "Head", new Vector3(0, 0.68f, 0),
+        h.head = h.Part(h.torso, "Head", new Vector3(0, 0.62f, 0),
             new Vector3(0.42f, 0.46f, 0.42f), skin);
         h.armL = h.Limb(h.torso, "ArmL", new Vector3(-0.46f, 0.28f, 0), tunic, skin);
         h.armR = h.Limb(h.torso, "ArmR", new Vector3(0.46f, 0.28f, 0), tunic, skin);
@@ -42,18 +42,23 @@ public class HumanoidVisual : MonoBehaviour
 
     Transform Part(Transform parent, string partName, Vector3 pos, Vector3 scale, Color color)
     {
-        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        part.name = partName;
-        Destroy(part.GetComponent<Collider>());
-        part.transform.SetParent(parent, false);
-        part.transform.localPosition = pos;
-        part.transform.localScale = scale;
-        Renderer rend = part.GetComponent<Renderer>();
+        // Pivot stays scale 1 so children are not crunched by parent scale;
+        // only the mesh child carries the size.
+        GameObject pivot = new GameObject(partName);
+        pivot.transform.SetParent(parent, false);
+        pivot.transform.localPosition = pos;
+
+        GameObject mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        mesh.name = partName + "Mesh";
+        Destroy(mesh.GetComponent<Collider>());
+        mesh.transform.SetParent(pivot.transform, false);
+        mesh.transform.localScale = scale;
+        Renderer rend = mesh.GetComponent<Renderer>();
         rend.material = new Material(Shader.Find("Universal Render Pipeline/Lit")
                                      ?? Shader.Find("Standard"));
         rend.material.color = color;
         renderers.Add(rend);
-        return part.transform;
+        return pivot.transform;
     }
 
     Transform Limb(Transform parent, string partName, Vector3 shoulder, Color sleeve, Color skin)
