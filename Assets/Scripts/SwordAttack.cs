@@ -2,7 +2,9 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// F = sword swing (left click is for abilities). Damage and durability
+/// LEFT CLICK = sword swing, except when the click is doing an ability:
+/// Magnet selected with a target in range / holding (grab/release), or
+/// Stasis selected (drawing). Damage and durability
 /// come from the equipped weapon in Inventory. The hitbox is created
 /// automatically by Inventory; enemies need tag "Enemy" + Health.
 /// </summary>
@@ -28,14 +30,25 @@ public class SwordAttack : MonoBehaviour
 
     void Update()
     {
-        var kb = Keyboard.current;
-        if (kb == null || hitbox == null || Inventory.IsOpen) return;
+        var mouse = Mouse.current;
+        if (mouse == null || hitbox == null || Inventory.IsOpen
+            || Inventory.WheelOpen || AbilityManager.WheelOpen) return;
 
-        if (Inventory.SwingQueued && Time.time >= nextSwingTime)
+        // Left click swings, unless it's grabbing/releasing with Magnet
+        // or drawing with Stasis.
+        AbilityManager abilities = GetComponentInParent<AbilityManager>();
+        MagnetAbility magnet = GetComponentInParent<MagnetAbility>();
+        bool clickIsAbility = abilities != null &&
+            (abilities.current == AbilityManager.Ability.Stasis
+             || (abilities.current == AbilityManager.Ability.Magnet
+                 && magnet != null && (magnet.IsHolding || magnet.TargetInRange != null)));
+
+        if (!clickIsAbility && mouse.leftButton.wasPressedThisFrame
+            && Cursor.lockState == CursorLockMode.Locked
+            && Time.time >= nextSwingTime)
         {
             Inventory inv = GetComponentInParent<Inventory>();
             if (inv != null && inv.EquippedWeapon == null) return; // no sword, no swing
-            Inventory.ConsumeSwing();
             nextSwingTime = Time.time + swingCooldown;
             swingStart = Time.time;
             hitbox.enabled = true;

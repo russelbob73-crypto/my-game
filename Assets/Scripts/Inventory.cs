@@ -6,7 +6,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Zelda-style sword & shield inventory.
 /// TAB opens/closes the inventory (game pauses), click an item to equip it.
-/// TAP F = swing sword. HOLD F = weapon quick-select: time stops, move
+/// LEFT CLICK = swing sword. HOLD F = weapon quick-select: time stops, move
 /// mouse left/right to choose a sword, release F to equip it.
 /// Hold RIGHT MOUSE = block with shield.
 /// Weapons/shields have durability and break. Pickups add new gear.
@@ -33,8 +33,6 @@ public class Inventory : MonoBehaviour
 
     public static bool IsOpen { get; private set; }
     public static bool WheelOpen { get; private set; }
-    public static bool SwingQueued { get; private set; }
-    public static void ConsumeSwing() => SwingQueued = false;
 
     public List<Item> items = new List<Item>();
     public Item EquippedWeapon { get; private set; }
@@ -133,7 +131,6 @@ public class Inventory : MonoBehaviour
             if (kb.fKey.wasReleasedThisFrame)
             {
                 if (WheelOpen) CloseWheel(equip: true);
-                else if (fHeld) SwingQueued = true; // quick tap = swing
                 fHeld = false;
             }
         }
@@ -334,7 +331,7 @@ public class Inventory : MonoBehaviour
         Place(title.rectTransform, new Vector2(0, 240), new Vector2(700, 50));
 
         Text hint = MakeText(panel.transform, 20, TextAnchor.MiddleCenter);
-        hint.text = "F = swing sword    Hold Right Mouse = block with shield";
+        hint.text = "Left Click = swing    Hold F = weapons    Hold R = abilities    Right Mouse = block";
         Place(hint.rectTransform, new Vector2(0, 200), new Vector2(700, 36));
 
         float y = 140f;
