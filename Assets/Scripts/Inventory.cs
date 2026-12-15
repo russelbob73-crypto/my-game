@@ -296,14 +296,21 @@ public class Inventory : MonoBehaviour
             shield.transform.localScale = new Vector3(0.08f, 0.85f, 0.65f);
             shield.GetComponent<Renderer>().material.color = new Color(0.55f, 0.38f, 0.22f);
         }
-        if (transform.Find("SwordHitbox") == null)
+        Transform existingHitbox = transform.Find("SwordHitbox");
+        if (existingHitbox != null)
+        {
+            existingHitbox.localPosition = new Vector3(0f, 0f, 1.5f);
+            SphereCollider existingCol = existingHitbox.GetComponent<SphereCollider>();
+            if (existingCol != null) existingCol.radius = 1.5f;
+        }
+        if (existingHitbox == null)
         {
             GameObject hitbox = new GameObject("SwordHitbox");
             hitbox.transform.SetParent(transform, false);
-            hitbox.transform.localPosition = new Vector3(0f, 0f, 1.3f);
+            hitbox.transform.localPosition = new Vector3(0f, 0f, 1.5f);
             SphereCollider col = hitbox.AddComponent<SphereCollider>();
             col.isTrigger = true;
-            col.radius = 1.1f;
+            col.radius = 1.5f;
             hitbox.AddComponent<SwordAttack>();
         }
     }

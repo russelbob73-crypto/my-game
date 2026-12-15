@@ -10,7 +10,7 @@ using UnityEngine.UI;
 /// </summary>
 public class PickupInteractor : MonoBehaviour
 {
-    public float range = 9f;
+    public float range = 13f;
 
     /// True while C is held and an item is targeted (sword won't swing).
     public static bool Targeting { get; private set; }
@@ -59,7 +59,7 @@ public class PickupInteractor : MonoBehaviour
             && !Inventory.IsOpen && !Inventory.WheelOpen && !AbilityManager.WheelOpen)
         {
             Ray ray = new Ray(Camera.main.transform.position, Camera.main.transform.forward);
-            foreach (RaycastHit hit in Physics.RaycastAll(ray, range))
+            foreach (RaycastHit hit in Physics.SphereCastAll(ray, 0.4f, range))
             {
                 WeaponPickup pickup = hit.collider.GetComponentInParent<WeaponPickup>();
                 if (pickup == null) continue;
