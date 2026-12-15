@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Walk over it to add a weapon/shield to your inventory.
-/// Attach to an object with a trigger Collider.
+/// Hold C, hover crosshair over it, click to put it in your inventory
+/// (see PickupInteractor). Attach to an object with a Collider.
 /// </summary>
 public class WeaponPickup : MonoBehaviour
 {
@@ -13,11 +13,8 @@ public class WeaponPickup : MonoBehaviour
 
     void Update() => transform.Rotate(Vector3.up * 90f * Time.deltaTime, Space.World);
 
-    void OnTriggerEnter(Collider other)
+    public void Collect(Inventory inv)
     {
-        if (!other.CompareTag("Player")) return;
-        Inventory inv = other.GetComponent<Inventory>();
-        if (inv == null) return;
         inv.AddItem(new Inventory.Item(itemName, kind, damage, durability));
         Destroy(gameObject);
     }

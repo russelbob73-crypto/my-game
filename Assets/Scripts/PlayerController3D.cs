@@ -74,6 +74,7 @@ public class PlayerController3D : MonoBehaviour
         stamina = maxStamina;
         if (GetComponent<GameHUD>() == null) gameObject.AddComponent<GameHUD>();
         if (GetComponent<Inventory>() == null) gameObject.AddComponent<Inventory>();
+        if (GetComponent<PickupInteractor>() == null) gameObject.AddComponent<PickupInteractor>();
         LockCursor(true);
     }
 

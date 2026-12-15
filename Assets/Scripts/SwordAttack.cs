@@ -45,10 +45,10 @@ public class SwordAttack : MonoBehaviour
         // or drawing with Stasis.
         AbilityManager abilities = GetComponentInParent<AbilityManager>();
         MagnetAbility magnet = GetComponentInParent<MagnetAbility>();
-        bool clickIsAbility = AbilityManager.AbilityMode && abilities != null &&
+        bool clickIsAbility = PickupInteractor.Targeting || (AbilityManager.AbilityMode && abilities != null &&
             (abilities.current == AbilityManager.Ability.Stasis
              || (abilities.current == AbilityManager.Ability.Magnet
-                 && magnet != null && (magnet.IsHolding || magnet.TargetInRange != null)));
+                 && magnet != null && (magnet.IsHolding || magnet.TargetInRange != null))));
 
         if (!clickIsAbility && mouse.leftButton.wasPressedThisFrame
             && Cursor.lockState == CursorLockMode.Locked
