@@ -33,7 +33,28 @@ public class ThirdPersonCamera : MonoBehaviour
         // Locked in place while the hero ragdolls; resumes when he gets up.
         Health health = target.GetComponent<Health>();
         bool down = health != null && health.IsDown;
-        if (down) { wasDown = true; return; }
+        if (down)
+        {
+            wasDown = true;
+            // Cinematic corpse cam: drift above and behind the body,
+            // facing the way it's flying, in a slow smooth motion.
+            Transform body = health.RagdollBody;
+            if (body != null)
+            {
+                Rigidbody rb = body.GetComponent<Rigidbody>();
+                Vector3 vel = rb != null ? rb.linearVelocity : Vector3.zero;
+                Vector3 flat = new Vector3(vel.x, 0f, vel.z);
+                Vector3 behind = flat.sqrMagnitude > 1f
+                    ? -flat.normalized : -body.forward;
+                Vector3 desired = body.position + behind * 6.5f + Vector3.up * 4f;
+                float k = 1f - Mathf.Exp(-2.2f * Time.deltaTime);
+                transform.position = Vector3.Lerp(transform.position, desired, k);
+                Quaternion look = Quaternion.LookRotation(
+                    (body.position + Vector3.up * 0.5f) - transform.position);
+                transform.rotation = Quaternion.Slerp(transform.rotation, look, k);
+            }
+            return;
+        }
         if (wasDown)
         {
             // Ease back onto the hero instead of teleporting.

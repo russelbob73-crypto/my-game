@@ -14,6 +14,7 @@ public class Health : MonoBehaviour
     private Vector3 spawnPosition;
     private bool down; // ragdolled / dead, ignore further hits
     public bool IsDown => down;
+    public Transform RagdollBody { get; private set; }
 
     void Start()
     {
@@ -50,7 +51,7 @@ public class Health : MonoBehaviour
         if (controller != null) controller.enabled = false;
         if (animator != null) animator.enabled = false;
         if (cc != null) cc.enabled = false;
-        if (humanoid != null) humanoid.Ragdoll(impulse);
+        if (humanoid != null) { humanoid.Ragdoll(impulse); RagdollBody = humanoid.hips; }
 
         yield return new WaitForSeconds(2.5f);
 
@@ -64,6 +65,7 @@ public class Health : MonoBehaviour
         if (cc != null) cc.enabled = true;
         if (controller != null) controller.enabled = true;
         if (animator != null) animator.enabled = true;
+        RagdollBody = null;
         down = false;
     }
 
@@ -91,6 +93,7 @@ public class Health : MonoBehaviour
         if (humanoid != null)
             humanoid.Ragdoll(impulse != Vector3.zero
                 ? impulse : -transform.forward * 3f + Vector3.up * 2f);
+            RagdollBody = humanoid.hips;
 
         if (CompareTag("Player"))
         {
@@ -101,6 +104,7 @@ public class Health : MonoBehaviour
             if (cc != null) cc.enabled = true;
             if (controller != null) controller.enabled = true;
             if (heroAnim != null) heroAnim.enabled = true;
+            RagdollBody = null;
             down = false;
             Debug.Log("You died! Respawned.");
         }
