@@ -18,6 +18,12 @@ public class MagnetAbility : MonoBehaviour
     private AbilityManager abilities;
     private Rigidbody held;
     private bool heldWasKinematic;
+    private GameObject highlighted;
+    private Color highlightedOriginal;
+
+    /// Metal object currently aimed at within range (null if none).
+    public GameObject TargetInRange { get; private set; }
+    public bool IsHolding => held != null;
 
     void Start() => abilities = GetComponent<AbilityManager>();
 
@@ -29,8 +35,11 @@ public class MagnetAbility : MonoBehaviour
         if (abilities.current != AbilityManager.Ability.Magnet)
         {
             if (held != null) Release();
+            SetTarget(null);
             return;
         }
+
+        SetTarget(held != null ? null : FindTarget());
 
         if (kb.fKey.wasPressedThisFrame)
         {
@@ -54,12 +63,40 @@ public class MagnetAbility : MonoBehaviour
         held.MovePosition(Vector3.Lerp(held.position, target, moveSpeed * Time.fixedDeltaTime));
     }
 
+    GameObject FindTarget()
+    {
+        if (Camera.main == null) return null;
+        Ray ray = new Ray(Camera.main.transform.position, Camera.main.transform.forward);
+        if (!Physics.Raycast(ray, out RaycastHit hit, range)) return null;
+        return hit.collider.CompareTag("Metal") ? hit.collider.gameObject : null;
+    }
+
+    void SetTarget(GameObject target)
+    {
+        TargetInRange = target;
+        if (highlighted == target) return;
+        if (highlighted != null)
+        {
+            Renderer old = highlighted.GetComponent<Renderer>();
+            if (old != null) old.material.color = highlightedOriginal;
+        }
+        highlighted = target;
+        if (highlighted != null)
+        {
+            Renderer rend = highlighted.GetComponent<Renderer>();
+            if (rend != null)
+            {
+                highlightedOriginal = rend.material.color;
+                rend.material.color = new Color(1f, 0.85f, 0.2f); // glowing gold = in range
+            }
+        }
+    }
+
     void TryGrab()
     {
-        Ray ray = new Ray(Camera.main.transform.position, Camera.main.transform.forward);
-        if (!Physics.Raycast(ray, out RaycastHit hit, range)) return;
-        if (!hit.collider.CompareTag("Metal")) return;
-        held = hit.collider.GetComponent<Rigidbody>();
+        GameObject target = FindTarget();
+        if (target == null) return;
+        held = target.GetComponent<Rigidbody>();
         if (held == null) return;
         heldWasKinematic = held.isKinematic;
         held.isKinematic = true;

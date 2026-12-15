@@ -39,6 +39,8 @@ public class PlayerController3D : MonoBehaviour
     private AbilityManager abilities;
     private float verticalVelocity;
     private bool isClimbing;
+    private bool isMantling;
+    private float mantleTimer;
     private bool isGliding;
     private float staminaRegenDelay;
 
@@ -98,6 +100,24 @@ public class PlayerController3D : MonoBehaviour
         if (wallAhead && input.y > 0.1f && stamina > 0f) isClimbing = true;
         if (grounded && input.y <= 0.1f) isClimbing = false;
         if (stamina <= 0f) isClimbing = false;
+
+        // Reached the top: the wall ended, so mantle up onto the ledge
+        // instead of climbing into the sky forever.
+        if (isClimbing && !wallAhead && input.y > 0.1f)
+        {
+            isClimbing = false;
+            isMantling = true;
+            mantleTimer = 0.3f;
+        }
+        if (isMantling)
+        {
+            mantleTimer -= Time.deltaTime;
+            Vector3 mantleMove = transform.forward * 3.2f + Vector3.up * 2.2f;
+            controller.Move(mantleMove * Time.deltaTime);
+            if (mantleTimer <= 0f) { isMantling = false; verticalVelocity = -2f; }
+            RegenStamina(false);
+            return;
+        }
 
         if (isClimbing)
         {
