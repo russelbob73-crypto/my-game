@@ -6,8 +6,9 @@ using UnityEngine.UI;
 /// <summary>
 /// Zelda-style sword & shield inventory.
 /// TAB opens/closes the inventory (game pauses), click an item to equip it.
-/// LEFT CLICK = swing sword. HOLD F = weapon quick-select: time stops, move
-/// mouse left/right to choose a sword, release F to equip it.
+/// LEFT CLICK = swing sword. HOLD F = weapon quick-select, HOLD Q = shield
+/// quick-select: time stops, move mouse left/right, release to equip.
+/// Selection stops at the ends like a wall (no looping).
 /// Hold RIGHT MOUSE = block with shield.
 /// Weapons/shields have durability and break. Pickups add new gear.
 /// Attach to Player (auto-attached by PlayerController3D).
@@ -43,11 +44,13 @@ public class Inventory : MonoBehaviour
     private GameObject wheelPanel;
     private readonly System.Collections.Generic.List<Image> wheelSlots = new System.Collections.Generic.List<Image>();
     private readonly System.Collections.Generic.List<Text> wheelLabels = new System.Collections.Generic.List<Text>();
-    private readonly System.Collections.Generic.List<Item> wheelWeapons = new System.Collections.Generic.List<Item>();
+    private readonly System.Collections.Generic.List<Item> wheelItems = new System.Collections.Generic.List<Item>();
     private int wheelIndex;
     private float mouseAccum;
     private float fPressedAt = -99f;
     private bool fHeld;
+    private ItemKind wheelKind = ItemKind.Weapon;
+    private bool wheelIsShield;
     private Text equippedText;
     private string flashMessage = "";
     private float flashUntil;
@@ -113,14 +116,16 @@ public class Inventory : MonoBehaviour
         if (kb.tabKey.wasPressedThisFrame && !WheelOpen && !AbilityManager.WheelOpen)
             TogglePanel(!IsOpen);
 
-        // --- F: tap = swing, hold = weapon quick-select wheel ---
+        // --- Hold F = weapon wheel, hold Q = shield wheel ---
         if (!IsOpen && !AbilityManager.WheelOpen)
         {
-            if (kb.fKey.wasPressedThisFrame) { fHeld = true; fPressedAt = Time.unscaledTime; }
-            if (fHeld && !WheelOpen && kb.fKey.isPressed
+            if (kb.fKey.wasPressedThisFrame) { fHeld = true; wheelIsShield = false; fPressedAt = Time.unscaledTime; }
+            if (kb.qKey.wasPressedThisFrame) { fHeld = true; wheelIsShield = true; fPressedAt = Time.unscaledTime; }
+            bool keyHeld = wheelIsShield ? kb.qKey.isPressed : kb.fKey.isPressed;
+            if (fHeld && !WheelOpen && keyHeld
                 && Time.unscaledTime - fPressedAt > 0.25f)
             {
-                OpenWheel();
+                OpenWheel(wheelIsShield ? ItemKind.Shield : ItemKind.Weapon);
             }
             if (WheelOpen && mouse != null)
             {
@@ -128,7 +133,9 @@ public class Inventory : MonoBehaviour
                 while (mouseAccum > 60f) { mouseAccum -= 60f; StepWheel(1); }
                 while (mouseAccum < -60f) { mouseAccum += 60f; StepWheel(-1); }
             }
-            if (kb.fKey.wasReleasedThisFrame)
+            bool keyReleased = wheelIsShield
+                ? kb.qKey.wasReleasedThisFrame : kb.fKey.wasReleasedThisFrame;
+            if (keyReleased)
             {
                 if (WheelOpen) CloseWheel(equip: true);
                 fHeld = false;
@@ -152,13 +159,15 @@ public class Inventory : MonoBehaviour
         }
     }
 
-    void OpenWheel()
+    void OpenWheel(ItemKind kind)
     {
-        wheelWeapons.Clear();
-        wheelWeapons.AddRange(items.FindAll(i => i.kind == ItemKind.Weapon));
-        if (wheelWeapons.Count == 0) return;
+        wheelKind = kind;
+        wheelItems.Clear();
+        wheelItems.AddRange(items.FindAll(i => i.kind == kind));
+        if (wheelItems.Count == 0) return;
         WheelOpen = true;
-        wheelIndex = Mathf.Max(0, wheelWeapons.IndexOf(EquippedWeapon));
+        Item equipped = kind == ItemKind.Weapon ? EquippedWeapon : EquippedShield;
+        wheelIndex = Mathf.Max(0, wheelItems.IndexOf(equipped));
         mouseAccum = 0f;
         Time.timeScale = 0f; // time stops while choosing
         BuildWheelUI();
@@ -168,17 +177,19 @@ public class Inventory : MonoBehaviour
 
     void StepWheel(int dir)
     {
-        if (wheelWeapons.Count == 0) return;
-        wheelIndex = (wheelIndex + dir + wheelWeapons.Count) % wheelWeapons.Count;
+        if (wheelItems.Count == 0) return;
+        // Stop at the ends like a wall — no looping around.
+        wheelIndex = Mathf.Clamp(wheelIndex + dir, 0, wheelItems.Count - 1);
         RefreshWheel();
     }
 
     void CloseWheel(bool equip)
     {
-        if (equip && wheelWeapons.Count > 0)
+        if (equip && wheelItems.Count > 0)
         {
-            EquippedWeapon = wheelWeapons[wheelIndex];
-            Flash($"Equipped {EquippedWeapon.name}");
+            if (wheelKind == ItemKind.Weapon) EquippedWeapon = wheelItems[wheelIndex];
+            else EquippedShield = wheelItems[wheelIndex];
+            Flash($"Equipped {wheelItems[wheelIndex].name}");
         }
         WheelOpen = false;
         Time.timeScale = 1f;
@@ -212,21 +223,25 @@ public class Inventory : MonoBehaviour
         wheelSlots.Clear(); wheelLabels.Clear();
 
         Text title = MakeText(wheelPanel.transform, 30, TextAnchor.MiddleCenter);
-        title.text = "Weapons — move mouse ◀ ▶, release F to equip";
+        title.text = wheelKind == ItemKind.Weapon
+            ? "Weapons — move mouse ◀ ▶, release F to equip"
+            : "Shields — move mouse ◀ ▶, release Q to equip";
         Place(title.rectTransform, new Vector2(0, 88), new Vector2(1080, 44));
 
-        for (int i = 0; i < wheelWeapons.Count; i++)
+        for (int i = 0; i < wheelItems.Count; i++)
         {
-            GameObject slot = new GameObject("Weapon " + wheelWeapons[i].name);
+            GameObject slot = new GameObject("Weapon " + wheelItems[i].name);
             slot.transform.SetParent(wheelPanel.transform, false);
             Image img = slot.AddComponent<Image>();
             img.color = new Color(0f, 0f, 0f, 0.6f);
-            float x = (i - (wheelWeapons.Count - 1) / 2f) * 272f;
+            float x = (i - (wheelItems.Count - 1) / 2f) * 272f;
             Place(slot.GetComponent<RectTransform>(), new Vector2(x, -12f), new Vector2(260, 100));
             wheelSlots.Add(img);
 
             Text label = MakeText(slot.transform, 24, TextAnchor.MiddleCenter);
-            label.text = $"⚔ {wheelWeapons[i].name}\nDMG {wheelWeapons[i].damage}  ({wheelWeapons[i].durability}/{wheelWeapons[i].maxDurability})";
+            label.text = wheelKind == ItemKind.Weapon
+                ? $"⚔ {wheelItems[i].name}\nDMG {wheelItems[i].damage}  ({wheelItems[i].durability}/{wheelItems[i].maxDurability})"
+                : $"🛡 {wheelItems[i].name}\n({wheelItems[i].durability}/{wheelItems[i].maxDurability})";
             RectTransform lrt = label.rectTransform;
             lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
             lrt.offsetMin = Vector2.zero; lrt.offsetMax = Vector2.zero;
@@ -331,7 +346,7 @@ public class Inventory : MonoBehaviour
         Place(title.rectTransform, new Vector2(0, 240), new Vector2(700, 50));
 
         Text hint = MakeText(panel.transform, 20, TextAnchor.MiddleCenter);
-        hint.text = "Left Click = swing    Hold F = weapons    Hold R = abilities    Right Mouse = block";
+        hint.text = "Left Click = swing    Hold F = weapons    Hold Q = shields    Hold R = abilities    Right Mouse = block";
         Place(hint.rectTransform, new Vector2(0, 200), new Vector2(700, 36));
 
         float y = 140f;

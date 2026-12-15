@@ -22,7 +22,14 @@ public class SwordAttack : MonoBehaviour
     void Start()
     {
         hitbox = GetComponent<Collider>();
-        if (hitbox != null) hitbox.enabled = false;
+        if (hitbox != null)
+        {
+            hitbox.enabled = false;
+            // Never collide with our own body, or spamming swings while
+            // moving lets the CharacterController climb its own hitbox.
+            CharacterController body = GetComponentInParent<CharacterController>();
+            if (body != null) Physics.IgnoreCollision(hitbox, body);
+        }
         Transform parent = transform.parent;
         if (parent != null) swordVisual = parent.Find("SwordVisual");
         if (swordVisual != null) swordRest = swordVisual.localRotation;

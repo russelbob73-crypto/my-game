@@ -78,7 +78,8 @@ public class AbilityManager : MonoBehaviour
 
     void Step(int dir)
     {
-        wheelIndex = (wheelIndex + dir + Names.Length) % Names.Length;
+        // Stop at the ends like a wall — no looping around.
+        wheelIndex = Mathf.Clamp(wheelIndex + dir, 0, Names.Length - 1);
         RefreshWheel();
     }
 
@@ -111,11 +112,11 @@ public class AbilityManager : MonoBehaviour
         RectTransform prt = wheelPanel.GetComponent<RectTransform>();
         prt.anchorMin = prt.anchorMax = new Vector2(0.5f, 0.5f);
         prt.pivot = new Vector2(0.5f, 0.5f);
-        prt.sizeDelta = new Vector2(900, 220);
+        prt.sizeDelta = new Vector2(1100, 240);
 
         Text title = MakeText(wheelPanel.transform, 30);
         title.text = "Abilities — move mouse ◀ ▶, release R to equip";
-        Place(title.rectTransform, new Vector2(0, 80), new Vector2(880, 44));
+        Place(title.rectTransform, new Vector2(0, 88), new Vector2(1080, 44));
 
         for (int i = 0; i < 4; i++)
         {
@@ -124,10 +125,10 @@ public class AbilityManager : MonoBehaviour
             Image img = slot.AddComponent<Image>();
             img.color = new Color(0f, 0f, 0f, 0.6f);
             Place(slot.GetComponent<RectTransform>(),
-                new Vector2((i - 1.5f) * 212f, -10f), new Vector2(200, 90));
+                new Vector2((i - 1.5f) * 272f, -12f), new Vector2(260, 100));
             wheelSlots[i] = img;
 
-            Text label = MakeText(slot.transform, 26);
+            Text label = MakeText(slot.transform, 24);
             label.text = Names[i];
             RectTransform lrt = label.rectTransform;
             lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;

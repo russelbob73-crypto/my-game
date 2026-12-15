@@ -3,8 +3,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// On-screen HUD, built in code so there's nothing to wire up by hand:
-/// health bar + hearts (top-left), stamina bar under it, ability slots
-/// (bottom-center, selected one highlighted), and a center prompt that
+/// health bar + hearts (top-left), stamina bar under it, and a center prompt that
 /// tells you what the selected ability will do right now — including
 /// when a metal object is in Magnet range.
 /// Attach to Player (Plateau Builder does this automatically).
@@ -22,11 +21,6 @@ public class GameHUD : MonoBehaviour
     private Text heartsText;
     private Image staminaFill;
     private Text promptText;
-    private Image[] slotBackgrounds = new Image[4];
-    private Text[] slotLabels = new Text[4];
-
-    private static readonly string[] SlotNames =
-        { "1  Magnet", "2  Stasis", "3  Round Bomb", "4  Square Bomb" };
 
     void Start()
     {
@@ -59,18 +53,7 @@ public class GameHUD : MonoBehaviour
         }
 
         if (abilities != null)
-        {
-            int selected = (int)abilities.current;
-            for (int i = 0; i < 4; i++)
-            {
-                bool active = i == selected;
-                slotBackgrounds[i].color = active
-                    ? new Color(0.2f, 0.75f, 0.95f, 0.95f)
-                    : new Color(0f, 0f, 0f, 0.55f);
-                slotLabels[i].color = active ? Color.black : Color.white;
-            }
             promptText.text = PromptFor(abilities.current);
-        }
     }
 
     string PromptFor(AbilityManager.Ability ability)
@@ -143,29 +126,6 @@ public class GameHUD : MonoBehaviour
         cross.rectTransform.pivot = new Vector2(0.5f, 0.5f);
         cross.rectTransform.anchoredPosition = Vector2.zero;
 
-        // Ability slots, bottom-center
-        for (int i = 0; i < 4; i++)
-        {
-            GameObject slot = new GameObject("Ability Slot " + (i + 1));
-            slot.transform.SetParent(canvasObj.transform, false);
-            Image bg = slot.AddComponent<Image>();
-            bg.color = new Color(0f, 0f, 0f, 0.55f);
-            RectTransform rt = slot.GetComponent<RectTransform>();
-            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0f);
-            rt.pivot = new Vector2(0.5f, 0f);
-            rt.sizeDelta = new Vector2(170, 44);
-            rt.anchoredPosition = new Vector2((i - 1.5f) * 182f, 24f);
-            slotBackgrounds[i] = bg;
-
-            Text label = MakeText(slot.transform, Vector2.zero,
-                new Vector2(170, 44), 20, TextAnchor.MiddleCenter);
-            label.text = SlotNames[i];
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = Vector2.zero;
-            label.rectTransform.offsetMax = Vector2.zero;
-            slotLabels[i] = label;
-        }
     }
 
     void MakeBar(Transform parent, Vector2 pos, Vector2 size, Color fillColor, out Image fill)
