@@ -52,14 +52,14 @@ public class Health : MonoBehaviour
         if (cc != null) cc.enabled = false;
         if (humanoid != null) humanoid.Ragdoll(impulse);
 
-        yield return new WaitForSeconds(1.5f);
+        yield return new WaitForSeconds(2.5f);
 
         // Get up where the body landed.
         if (humanoid != null && humanoid.hips != null)
         {
             Vector3 landed = humanoid.hips.position;
             transform.position = new Vector3(landed.x, landed.y + 1.1f, landed.z);
-            humanoid.ResetRagdoll();
+            yield return humanoid.AnimateGetUp(0.9f);
         }
         if (cc != null) cc.enabled = true;
         if (controller != null) controller.enabled = true;
@@ -94,9 +94,9 @@ public class Health : MonoBehaviour
 
         if (CompareTag("Player"))
         {
-            yield return new WaitForSeconds(1.8f);
-            if (humanoid != null) humanoid.ResetRagdoll();
+            yield return new WaitForSeconds(3f);
             transform.position = spawnPosition;
+            if (humanoid != null) yield return humanoid.AnimateGetUp(0.9f);
             currentHearts = maxHearts;
             if (cc != null) cc.enabled = true;
             if (controller != null) controller.enabled = true;

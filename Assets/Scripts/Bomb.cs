@@ -28,7 +28,7 @@ public class Bomb : MonoBehaviour
             if (hit.CompareTag("Player"))
             {
                 Vector3 shove = (hit.transform.position - transform.position).normalized
-                    * 7f + Vector3.up * 5f;
+                    * 17f + Vector3.up * 11f;
                 hit.GetComponent<Health>()?.TakeDamage(1, shove, true);
             }
         }

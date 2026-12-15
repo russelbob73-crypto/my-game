@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -151,5 +152,47 @@ public class HumanoidVisual : MonoBehaviour
             t.localScale = t == transform ? Vector3.one : t.localScale;
         }
         IsRagdoll = false;
+    }
+
+    /// <summary>Blend from the ragdoll pose back to standing over time.</summary>
+    public IEnumerator AnimateGetUp(float duration)
+    {
+        Transform[] parts = { transform, hips, torso, head, armL, armR, legL, legR };
+        var fromPos = new Vector3[parts.Length];
+        var fromRot = new Quaternion[parts.Length];
+        for (int i = 0; i < parts.Length; i++)
+        {
+            fromPos[i] = parts[i].position;
+            fromRot[i] = parts[i].rotation;
+        }
+        ResetRagdoll(); // back in hierarchy at rest pose...
+
+        var toPos = new Vector3[parts.Length];
+        var toRot = new Quaternion[parts.Length];
+        for (int i = 0; i < parts.Length; i++)
+        {
+            toPos[i] = parts[i].position;
+            toRot[i] = parts[i].rotation;
+            parts[i].position = fromPos[i];   // ...but start from the floor
+            parts[i].rotation = fromRot[i];
+        }
+
+        float t = 0f;
+        while (t < duration)
+        {
+            t += Time.deltaTime;
+            float k = Mathf.SmoothStep(0f, 1f, t / duration);
+            for (int i = 0; i < parts.Length; i++)
+            {
+                parts[i].position = Vector3.Lerp(fromPos[i], toPos[i], k);
+                parts[i].rotation = Quaternion.Slerp(fromRot[i], toRot[i], k);
+            }
+            yield return null;
+        }
+        foreach (var (part, pos, rot) in restPose)
+        {
+            part.localPosition = pos;
+            part.localRotation = rot;
+        }
     }
 }

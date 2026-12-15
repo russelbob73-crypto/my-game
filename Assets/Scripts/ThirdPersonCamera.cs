@@ -22,13 +22,27 @@ public class ThirdPersonCamera : MonoBehaviour
     private float smoothedPitch = 18f;
     private float currentDistance = 7f;
     private bool initialized;
+    private bool wasDown;
+    private float blendT = 1f;
+    private Vector3 blendFromPos;
+    private Quaternion blendFromRot;
 
     void LateUpdate()
     {
         if (target == null) return;
         // Locked in place while the hero ragdolls; resumes when he gets up.
         Health health = target.GetComponent<Health>();
-        if (health != null && health.IsDown) return;
+        bool down = health != null && health.IsDown;
+        if (down) { wasDown = true; return; }
+        if (wasDown)
+        {
+            // Ease back onto the hero instead of teleporting.
+            wasDown = false;
+            blendT = 0f;
+            blendFromPos = transform.position;
+            blendFromRot = transform.rotation;
+            smoothedYaw = target.eulerAngles.y;
+        }
         var mouse = Mouse.current;
         if (mouse != null && Cursor.lockState == CursorLockMode.Locked)
         {
@@ -83,6 +97,13 @@ public class ThirdPersonCamera : MonoBehaviour
         // Look slightly above the hero so he sits low in frame and the
         // crosshair appears in front of him, not on his back.
         transform.LookAt(focus + Vector3.up * 0.85f);
+        if (blendT < 1f)
+        {
+            blendT = Mathf.Min(1f, blendT + Time.deltaTime / 1.2f);
+            float k = Mathf.SmoothStep(0f, 1f, blendT);
+            transform.position = Vector3.Lerp(blendFromPos, transform.position, k);
+            transform.rotation = Quaternion.Slerp(blendFromRot, transform.rotation, k);
+        }
     }
 
     float FindClearDistance(Vector3 focus, Vector3 dir, float maxDist)

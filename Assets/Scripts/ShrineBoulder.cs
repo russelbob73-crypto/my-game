@@ -26,7 +26,7 @@ public class ShrineBoulder : MonoBehaviour
     void OnCollisionEnter(Collision collision)
     {
         if (!collision.gameObject.CompareTag("Player")) return;
-        Vector3 shove = collision.relativeVelocity.normalized * -6f + Vector3.up * 3f;
+        Vector3 shove = collision.relativeVelocity.normalized * -11f + Vector3.up * 5f;
         collision.gameObject.GetComponent<Health>()?.TakeDamage(damage, shove, true);
         Destroy(gameObject);
     }
